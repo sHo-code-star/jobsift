@@ -1,0 +1,22 @@
+diff --git a/backend/src/index.ts b/backend/src/index.ts
+index 1befde2..28cd2a8 100644
+--- a/backend/src/index.ts
++++ b/backend/src/index.ts
+@@ -14,8 +14,8 @@ import globalErrorHandler from "./middlewares/globalError.middleware";
+ import Session from "./models/session.model";
+ 
+ // Routers
+-import companyRouter from "./routes/compnay.routes";
+ import chatRouter from "./routes/chat.routes";
++import companyRouter from "./routes/compnay.routes";
+ import imageRouter from "./routes/image.routes";
+ import interViewRouter from "./routes/interview.routes";
+ import jobRouter from "./routes/job.routes";
+@@ -37,6 +37,7 @@ const allowedOrigins = [
+     "http://localhost:3000",
+     "https://job-sift.vercel.app",
+     "https://jobsift-project.vercel.app",
++    "https://jobsift-rho.vercel.app/",
+ ];
+ 
+ app.use(
