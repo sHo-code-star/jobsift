@@ -2,12 +2,18 @@ import bcrypt from "bcrypt";
 import { model, Schema } from "mongoose";
 import { IUserDocument, UserModel } from "./model-types/userTypes";
 
+function removePassword(_document: unknown, value: Record<string, unknown>) {
+    delete value.password;
+    return value;
+}
+
 const userSchema = new Schema<IUserDocument, UserModel>(
     {
         name: String,
         email: { type: String, required: true, unique: true },
         password: {
             type: String,
+            select: false,
             required: function () {
                 return !this.isOAuthUser;
             },
@@ -114,7 +120,11 @@ const userSchema = new Schema<IUserDocument, UserModel>(
             },
         ],
     },
-    { timestamps: true }
+    {
+        timestamps: true,
+        toJSON: { transform: removePassword },
+        toObject: { transform: removePassword },
+    }
 );
 
 // Pre-save hook for password hashing

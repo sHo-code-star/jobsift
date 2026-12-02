@@ -122,7 +122,7 @@ export const loginUser = async (
         }
 
         // Check if the user exists
-        const user = await User.findOne({ email });
+        const user = await User.findOne({ email }).select("+password");
         if (!user?.password || user.isOAuthUser) {
             next(customError(401, "Invalid credentials"));
             return;
@@ -459,10 +459,10 @@ export const changePassword = async (
             return;
         }
 
-        const newUser = await User.findOne({ email: user.email });
+        const newUser = await User.findOne({ email: user.email }).select("+password");
 
-        if (!newUser) {
-            next(customError(301, "invalid"));
+        if (!newUser?.password || newUser.isOAuthUser) {
+            next(customError(400, "Password change is unavailable for this account"));
             return;
         }
 
@@ -477,7 +477,7 @@ export const changePassword = async (
         }
 
         newUser.password = newPassword;
-        newUser.save();
+        await newUser.save();
 
         const { accessToken, refreshToken } = await generateTokens(
             newUser,
