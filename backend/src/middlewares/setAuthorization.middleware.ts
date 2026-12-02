@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import User from "../models/user.model"; // 👈 make sure this path is correct
 import Session from "../models/session.model";
 import customError from "../utils/customError";
+import { requireActiveAccount } from "../utils/accountAccess";
 import generateTokens from "../utils/generateTokens";
 import isTokenExpires from "../utils/isTokenExpires";
 import setTokenCookies from "../utils/setTokenCookies";
@@ -34,6 +35,8 @@ const setAuthorization: RequestHandler = async (req, res, next) => {
                     refreshToken,
                     process.env.JWT_SECRET
                 );
+                const user = await User.findById(decoded.id);
+                requireActiveAccount(user);
                 const activeSession = await Session.findOne({
                     user: decoded.id,
                     token: refreshToken,
@@ -41,8 +44,6 @@ const setAuthorization: RequestHandler = async (req, res, next) => {
                     expiresAt: { $gt: new Date() },
                 });
                 if (!activeSession) return next(customError(401, "Session expired. Please log in again."));
-                const user = await User.findById(decoded.id);
-                if (!user) return next(customError(404, "User not found!!"));
 
                 const {
                     accessToken: newAccessToken,
@@ -53,6 +54,7 @@ const setAuthorization: RequestHandler = async (req, res, next) => {
                 req.headers.authorization = `Bearer ${newAccessToken}`;
                 return next();
             } catch (err) {
+                if ((err as { statusCode?: number }).statusCode) return next(err);
                 console.warn("Refresh token failed:", err);
             }
         }

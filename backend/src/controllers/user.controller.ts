@@ -10,6 +10,7 @@ import Session from "../models/session.model";
 import User from "../models/user.model";
 import EmailTemplates from "../services/email-template";
 import customError from "../utils/customError";
+import { requireActiveAccount } from "../utils/accountAccess";
 import generateTokens from "../utils/generateTokens";
 import {
     checkOtpRestrictions,
@@ -115,24 +116,26 @@ export const loginUser = async (
         const { email, password } = req.body;
 
         // Validate the input
-        if (!email || !password) {
+        if (typeof email !== "string" || !email.trim() || typeof password !== "string" || !password) {
             next(customError(400, "All fields are required"));
             return;
         }
 
         // Check if the user exists
         const user = await User.findOne({ email });
-        if (!user) {
-            next(customError(400, "Invalid credentials"));
+        if (!user?.password || user.isOAuthUser) {
+            next(customError(401, "Invalid credentials"));
             return;
         }
 
         // Check if the password is correct
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
-            next(customError(400, "Invalid credentials"));
+            next(customError(401, "Invalid credentials"));
             return;
         }
+
+        requireActiveAccount(user);
 
         // Generate tokens
         const { accessToken, refreshToken } = await generateTokens(user, req);
@@ -545,7 +548,13 @@ export const updateProfile: RequestHandler = async (req, res, next) => {
             return next(customError(404, "User not found"));
         }
 
-        const updates = req.body;
+        const editableFields = [
+            "name", "phone", "location", "experience", "skills", "bio", "educations",
+            "resume", "about", "profilePicture", "isAvailableForHire", "jobPreferences",
+        ];
+        const updates = Object.fromEntries(editableFields
+            .filter((field) => Object.prototype.hasOwnProperty.call(req.body ?? {}, field))
+            .map((field) => [field, req.body[field]]));
 
         // Find and update the user
         const updatedUser = await User.findByIdAndUpdate(

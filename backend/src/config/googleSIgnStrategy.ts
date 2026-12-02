@@ -17,66 +17,30 @@ passport.use(
         },
         async function (req, accessToken, refreshToken, profile, done) {
             try {
-                const state = req.query.state;
-                const email = profile._json.email;
-
-                const mode = new URLSearchParams(state?.toString()).get("mode");
-                const role =
-                    new URLSearchParams(state?.toString()).get("role") === "recruiter" ? "recruiter" : "candidate";
-
-                console.log(role);
+                const params = new URLSearchParams(req.query.state?.toString());
+                const mode = params.get("mode");
+                const email = profile.emails?.find((entry) => entry.verified === true)?.value;
+                if (!email) return done(null, false, { message: "Verify your Google email before signing in." });
+                if (mode !== "register" && mode !== "login") {
+                    return done(null, false, { message: "Invalid sign-in mode." });
+                }
 
                 const existingUser = await User.findOne({ email });
-
-                if (mode === "register") {
-                    if (existingUser) {
-                        return done(null, existingUser);
-                    }
-
-                    if (role === "recruiter") {
-                        return done(
-                            new Error("Recruiter sign-up requires company details. Please use the registration form."),
-                            false
-                        );
-                    }
-
-                    const newUser = await User.create({
-                        name: profile.displayName,
-                        email,
-                        role: role || "candidate",
-                        profilePicture: profile._json.picture,
-                        isVerified: true,
-                        isAvailableForHire: role === "candidate",
-                        isOAuthUser: true,
-                        password: "oauth_dummy_password",
-                    });
-
-                    return done(null, newUser);
+                if (existingUser) return done(null, existingUser);
+                if (params.get("role") === "recruiter") {
+                    return done(null, false, { message: "Use the registration form to enter your company details." });
                 }
 
-                if (mode === "login") {
-                    if (existingUser) {
-                        return done(null, existingUser);
-                    }
-
-                    const newUser = await User.create({
-                        name: profile.displayName,
-                        email,
-                        role: role || "candidate",
-                        profilePicture: profile._json.picture,
-                        isVerified: true,
-                        isAvailableForHire: role === "candidate",
-                        isOAuthUser: true,
-                        password: "oauth_dummy_password",
-                    });
-
-                    return done(null, newUser);
-                }
-
-                return done(
-                    new Error("Invalid mode. Expected 'register' or 'login'."),
-                    false
-                );
+                const newUser = await User.create({
+                    name: profile.displayName,
+                    email,
+                    role: "candidate",
+                    profilePicture: profile.photos?.[0]?.value,
+                    isVerified: true,
+                    isAvailableForHire: true,
+                    isOAuthUser: true,
+                });
+                return done(null, newUser);
             } catch (err) {
                 return done(err as Error);
             }

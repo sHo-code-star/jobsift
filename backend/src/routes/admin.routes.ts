@@ -5,6 +5,7 @@ import setAuthorization from "../middlewares/setAuthorization.middleware";
 import Job from "../models/job.model";
 import { IUserDocument } from "../models/model-types/userTypes";
 import User from "../models/user.model";
+import Session from "../models/session.model";
 import customError from "../utils/customError";
 
 const router = Router();
@@ -119,6 +120,10 @@ router.patch("/users/:id/block", async (req, res) => {
         { $set: { isBlocked: req.body.isBlocked } }
     );
     if (!result.matchedCount) throw customError(404, "Manageable account not found");
+    if (req.body.isBlocked) {
+        req.io?.in(req.params.id).disconnectSockets(true);
+        await Session.updateMany({ user: req.params.id }, { $set: { isValid: false } });
+    }
     res.json({ success: true });
 });
 

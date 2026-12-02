@@ -5,6 +5,7 @@ import Message from "../models/message.model";
 import Notification from "../models/notification.model";
 import Session from "../models/session.model";
 import User from "../models/user.model";
+import { requireActiveAccount } from "./accountAccess";
 
 const getCookie = (header: string | undefined, name: string) => {
     const value = header?.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${name}=`));
@@ -38,7 +39,8 @@ const authenticateSocket = async (socket: Socket, next: (error?: Error) => void)
                 // The access token can expire while the authenticated refresh session remains active.
             }
         }
-        const user = await User.findById(userId).select("_id role");
+        const user = await User.findById(userId).select("_id role isVerified isBlocked isDeleted");
+        requireActiveAccount(user);
         if (!user || !["candidate", "recruiter"].includes(user.role ?? "")) return next(new Error("Authentication required"));
         socket.data.userId = String(user._id);
         socket.data.role = user.role;
@@ -56,6 +58,14 @@ export default function socketHandler(io: Server) {
     io.on("connection", (socket: Socket) => {
         const userId = String(socket.data.userId);
         socket.join(userId);
+        socket.use(async (_packet, next) => {
+            try {
+                requireActiveAccount(await User.findById(userId).select("isVerified isBlocked isDeleted"));
+                next();
+            } catch {
+                socket.disconnect(true);
+            }
+        });
 
         socket.on("chat:send", async (payload: { conversationId?: string; content?: string }, acknowledge?: (result: any) => void) => {
             try {

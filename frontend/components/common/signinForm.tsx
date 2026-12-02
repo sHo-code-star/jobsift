@@ -1,69 +1,13 @@
 "use client";
 
-import { API_BASE_URL } from "@/lib/api";
-import { useAuthStore } from "@/state/store";
+import signInAction from "@/actions/signInAction";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { toast } from "sonner";
+import { useActionState } from "react";
 import CustomInput from "./customInput";
 import SubmitButton from "./submitButton";
 
-const SigninForm = () => {
-    const [pending, setPending] = useState(false);
-    const router = useRouter();
-    const { setAuth } = useAuthStore((state) => state);
-
-    async function handleSubmit(event: React.FormEvent) {
-        event.preventDefault();
-        setPending(true);
-
-        try {
-            const formData = new FormData(
-                event.currentTarget as HTMLFormElement
-            );
-            const email = formData.get("email") as string;
-            const password = formData.get("password") as string;
-
-            if (!email || !password) {
-                return toast.error("Please fill all the fields");
-            }
-            const response = await fetch(
-                `${API_BASE_URL}/auth/login`,
-                {
-                    method: "POST",
-                    body: JSON.stringify({
-                        email,
-                        password,
-                    }),
-                    credentials: "include",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                }
-            );
-
-            if (!response.ok) return toast.error("Login Error");
-
-            const data = await response.json();
-
-            if (!data?.success) {
-                return toast.error("Login Error");
-            }
-
-            setAuth(data.data);
-            const destination = new URLSearchParams(window.location.search).get("next");
-            const safeDestination = destination?.startsWith("/") && !destination.startsWith("//") && !destination.includes("\\")
-                ? destination : `/profile/${data.data._id}`;
-            router.push(safeDestination);
-            router.refresh();
-        } catch (error) {
-            toast.error("Invalid credentials");
-            console.log(error);
-        } finally {
-            setPending(false);
-        }
-    }
+const SigninForm = ({ next }: { next?: string }) => {
+    const [state, action, pending] = useActionState(signInAction, { message: "" });
 
     return (
         <div className="w-full max-w-md">
@@ -76,7 +20,8 @@ const SigninForm = () => {
                     Pick up where you left off and keep your next move on track.
                 </p>
             </div>
-            <form className="mt-7 w-full" onSubmit={handleSubmit}>
+            <form className="mt-7 w-full" action={action}>
+                {next && <input type="hidden" name="next" value={next} />}
                 <div className="grid gap-5">
                     <CustomInput
                         type="email"
@@ -104,6 +49,7 @@ const SigninForm = () => {
                         </Link>
                     </div>
 
+                    {state.message && <p role="alert" className="text-sm text-red-700">{state.message}</p>}
                     <SubmitButton
                         label="Sign in"
                         pending={pending}

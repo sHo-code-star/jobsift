@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import { JWT_SECRET } from "../config/env";
 import User from "../models/user.model";
 import customError from "../utils/customError";
+import { requireActiveAccount } from "../utils/accountAccess";
 
 declare global {
     namespace Express {
@@ -24,11 +25,7 @@ const authecticationMiddleware: RequestHandler = async (req, res, next) => {
         const decoded = jwt.verify(token, JWT_SECRET!) as { id: string };
         const user = await User.findById(decoded.id).select("-password");
 
-        if (!user) {
-            next(customError(404, "User not found"));
-            return;
-        }
-
+        requireActiveAccount(user);
         req.user = user;
         next();
     } catch (error) {

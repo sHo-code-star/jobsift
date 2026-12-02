@@ -1,48 +1,38 @@
 "use server";
 
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getBackendUrl } from "@/lib/backend";
 import { persistBackendCookies } from "@/lib/serverSession";
 
-export default async function signInAction(prevState: any, formData: FormData) {
-    "use server";
-    const email = formData.get("email") as string;
-    const password = formData.get("password") as string;
-    const cookieStore = await cookies();
+export default async function signInAction(_previous: { message: string }, formData: FormData) {
+    const email = formData.get("email");
+    const password = formData.get("password");
 
-    if (!email || !password) {
-        return {
-            success: false,
-            message: "Please fill all the fields",
-        };
+    if (typeof email !== "string" || !email.trim() || typeof password !== "string" || !password) {
+        return { message: "Please fill all the fields." };
     }
 
-    const res = await fetch(
-        getBackendUrl("/auth/login"),
-        {
+    let fallback: string;
+    try {
+        const response = await fetch(getBackendUrl("/auth/login"), {
             method: "POST",
-            body: JSON.stringify({
-                email,
-                password,
-            }),
-            credentials: "include",
-            headers: {
-                "Content-Type": "application/json",
-                Cookie: cookieStore.toString(),
-            },
+            body: JSON.stringify({ email, password }),
+            headers: { "Content-Type": "application/json" },
+            cache: "no-store",
+            signal: AbortSignal.timeout(15000),
+        });
+        const result = await response.json();
+        if (!response.ok || !result?.success) {
+            return { message: result?.message || "Sign-in failed. Please try again." };
         }
-    );
-    if (!res.ok) {
-        const error = await res.json();
-        return {
-            success: false,
-            message: error.message,
-        };
+        await persistBackendCookies(response.headers);
+        fallback = result.data.role === "admin" ? "/admin" : `/profile/${result.data._id}`;
+    } catch {
+        return { message: "Sign-in is temporarily unavailable. Please try again." };
     }
 
-    const data = await res.json();
-    await persistBackendCookies(res.headers);
-
-    redirect(data.data.role === "admin" ? "/admin" : `/profile/${data.data._id}`);
+    const next = formData.get("next");
+    const safeDestination = typeof next === "string" && next.startsWith("/") &&
+        !next.startsWith("//") && !next.includes("\\") && !/[\u0000-\u001f\u007f]/.test(next);
+    redirect(safeDestination ? next : fallback);
 }
