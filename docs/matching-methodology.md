@@ -1,4 +1,3 @@
-
 # Job matching methodology
 
 JobSift compares a candidate profile with a job using a deterministic rule-based score. Job cards, job details, and Suggested Jobs use the same scoring function. Suggested Jobs displays matches of at least 20% from up to 500 recent, open and approved jobs outside the candidate’s application history.
@@ -15,3 +14,5 @@ JobSift compares a candidate profile with a job using a deterministic rule-based
 Each signal contributes between zero and its base weight. The score divides the points earned by the sum of applicable weights and rounds to a whole percentage. The base weights sum to 105, so they express relative importance. The denominator is recalculated when signals such as salary or job type preference are unavailable.
 
 The skills breakdown compares declared candidate skills with the job’s structured requirements. Common aliases such as React.js and React are normalized. Job descriptions and profile text can influence the score through term overlap. The scorer uses candidate profile fields and does not parse attached resume files.
+
+Recruiters see applicants ordered by score on each job. The same rules compare the job with each candidate’s current profile. The date of application breaks ties, with the earliest application first. If an older application cannot be linked unambiguously to a candidate profile, the ranking lists it last and marks its score as unavailable.

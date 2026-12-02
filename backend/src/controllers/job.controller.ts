@@ -15,17 +15,83 @@ interface AuthenticatedRecruiter {
     company?: Types.ObjectId | string;
 }
 
+async function jobsWithScoringFields(jobs: object[]) {
+    return await Job.populate(jobs.map((job) => ({ ...job })), [
+        { path: "skillsRequired", select: "name" },
+        { path: "jobCategory", select: "name" },
+    ]) as unknown as MatchJob[];
+}
+
 async function jobResults(jobs: ReadonlyArray<{ toObject: () => object }>, request: Request) {
     const account = request.user as IUserDocument | undefined;
     const results = jobs.map((job) => job.toObject());
     if (account?.role !== "candidate") return results;
 
     // Populate separate copies for scoring so public response fields keep their existing format.
-    const scoringJobs = await Job.populate(results.map((job) => ({ ...job })), [
-        { path: "skillsRequired", select: "name" },
-        { path: "jobCategory", select: "name" },
-    ]) as unknown as MatchJob[];
+    const scoringJobs = await jobsWithScoringFields(results);
     return results.map((job, index) => ({ ...job, ...scoreJob(account, scoringJobs[index]) }));
+}
+
+type RankedApplicant = {
+    _id: Types.ObjectId;
+    candidateId?: { _id: Types.ObjectId } | Types.ObjectId | null;
+    user?: string;
+    dateApplied?: Date;
+};
+
+type RecruiterJob = { _id: Types.ObjectId; applicants?: RankedApplicant[]; status?: string; isDraft?: boolean };
+
+async function rankJobApplicants(jobs: RecruiterJob[]) {
+    const candidateIds = new Set<string>();
+    const legacyJobs = new Set<Types.ObjectId>();
+    for (const job of jobs) {
+        for (const applicant of job.applicants ?? []) {
+            if (applicant.candidateId) candidateIds.add(String(applicant.candidateId._id));
+            else legacyJobs.add(job._id);
+        }
+    }
+
+    if (!candidateIds.size && !legacyJobs.size) return jobs;
+    const [profiles, scoringJobs] = await Promise.all([
+        User.find({
+            role: "candidate",
+            isDeleted: { $ne: true },
+            $or: [
+                { _id: { $in: [...candidateIds] } },
+                { "appliedJobs.jobId": { $in: [...legacyJobs] } },
+            ],
+        }).select("name skills experience location bio about educations jobPreferences appliedJobs").lean(),
+        jobsWithScoringFields(jobs),
+    ]);
+    const profilesById = new Map(profiles.map((profile) => [String(profile._id), profile]));
+    const profilesByJob = new Map<string, typeof profiles>();
+    for (const profile of profiles) {
+        for (const application of profile.appliedJobs ?? []) {
+            const jobId = String(application.jobId);
+            const entries = profilesByJob.get(jobId) ?? [];
+            entries.push(profile);
+            profilesByJob.set(jobId, entries);
+        }
+    }
+
+    return jobs.map((job, index) => ({
+        ...job,
+        applicants: (job.applicants ?? []).map((applicant) => {
+            const legacyProfiles = !applicant.candidateId && applicant.user
+                ? (profilesByJob.get(String(job._id)) ?? []).filter((profile) =>
+                    profile.name === applicant.user || String(profile._id) === applicant.user)
+                : [];
+            const profile = applicant.candidateId
+                ? profilesById.get(String(applicant.candidateId._id))
+                : legacyProfiles.length === 1 ? legacyProfiles[0] : undefined;
+            const breakdown = scoreJob(profile ?? {}, scoringJobs[index]);
+            return { ...applicant, ...breakdown, matchPercent: profile ? breakdown.matchPercent : null };
+        }).sort((a, b) =>
+            (b.matchPercent ?? -1) - (a.matchPercent ?? -1) ||
+            (a.dateApplied?.getTime() ?? 0) - (b.dateApplied?.getTime() ?? 0) ||
+            String(a._id).localeCompare(String(b._id))
+        ),
+    }));
 }
 
 export const createJobController = async (
@@ -305,14 +371,15 @@ export const getRecruiterJobsController = async (
                 .populate("applicants.candidateId", "name email phone location profilePicture skills")
                 .sort({ createdAt: -1, _id: -1 })
                 .skip(skip)
-                .limit(limit),
+                .limit(limit)
+                .lean<RecruiterJob[]>(),
             Job.countDocuments(filter),
         ]);
 
         res.status(200).json({
             success: true,
             message: "Recruiter jobs fetched successfully",
-            data: jobs.map((job) => ({ ...job.toObject(), status: jobReviewStatus(job) })),
+            data: (await rankJobApplicants(jobs)).map((job) => ({ ...job, status: jobReviewStatus(job) })),
             pagination: { total, page, limit, totalPages: Math.ceil(total / limit) },
         });
     } catch (err) {
