@@ -7,7 +7,7 @@ import { Button } from "../ui/button";
 const PostJobButton: React.FC = () => {
     const { user } = useAuthStore((state) => state);
 
-    if (user?.role === "candidate") {
+    if (user && user.role !== "recruiter") {
         return null;
     }
     return (

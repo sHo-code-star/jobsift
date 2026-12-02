@@ -1,11 +1,8 @@
 import { navbarItems } from "@/constants/navbar";
-import { MenuIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import LoginInButton from "../common/loginInButton";
 import PostJobButton from "../common/postJobButton";
-import { Button } from "../ui/button";
-import { Drawer, DrawerTrigger } from "../ui/drawer";
 import {
     NavigationMenu,
     NavigationMenuContent,
@@ -85,21 +82,7 @@ export const Navbar = () => {
                 <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                     <PostJobButton />
                     <LoginInButton />
-                    <div className="lg:hidden">
-                        <Drawer direction="left">
-                            <DrawerTrigger asChild>
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    aria-label="Open navigation menu"
-                                    className="h-10 w-10 rounded-xl border-slate-200 bg-white text-slate-700 shadow-none hover:border-violet-200 hover:bg-violet-50 hover:text-violet-800"
-                                >
-                                    <MenuIcon className="h-5 w-5" />
-                                </Button>
-                            </DrawerTrigger>
-                            <MobileNav />
-                        </Drawer>
-                    </div>
+                    <MobileNav />
                 </div>
             </div>
         </header>

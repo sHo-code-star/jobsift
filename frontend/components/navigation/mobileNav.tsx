@@ -1,15 +1,21 @@
+"use client";
+
 import { navbarItems } from "@/constants/navbar";
 
-import { X } from "lucide-react";
+import { MenuIcon, X } from "lucide-react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import LoginInButton from "../common/loginInButton";
 import { Button } from "../ui/button";
 import {
+    Drawer,
     DrawerClose,
     DrawerContent,
+    DrawerDescription,
     DrawerFooter,
     DrawerHeader,
     DrawerTitle,
+    DrawerTrigger,
 } from "../ui/drawer";
 import {
     NavigationMenu,
@@ -18,11 +24,31 @@ import {
     NavigationMenuList,
 } from "../ui/navigation-menu";
 
+const subscribe = () => () => {};
+const getClientSnapshot = () => true;
+const getServerSnapshot = () => false;
+
 const MobileNav = () => {
+    const mounted = useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
+    return <div className="lg:hidden">
+        {mounted ? <Drawer direction="left">
+            <DrawerTrigger asChild>
+                <Button variant="outline" size="icon" aria-label="Open navigation menu"
+                    className="size-10 rounded-xl border-slate-200 bg-white text-slate-700 shadow-none hover:border-violet-200 hover:text-violet-800">
+                    <MenuIcon className="size-5" />
+                </Button>
+            </DrawerTrigger>
+            <MobileNavContent />
+        </Drawer> : <div aria-hidden="true" className="size-10" />}
+    </div>;
+};
+
+function MobileNavContent() {
     return (
         <DrawerContent>
             <DrawerHeader>
                 <DrawerTitle>JobSift</DrawerTitle>
+                <DrawerDescription className="sr-only">Site navigation</DrawerDescription>
             </DrawerHeader>
             <div className=" p-4 w-full ">
                 <NavigationMenu orientation="vertical" className="w-full">
@@ -66,7 +92,7 @@ const MobileNav = () => {
                 </NavigationMenu>
                 <DrawerFooter>
                     <DrawerClose asChild className="absolute top-4 right-4">
-                        <Button variant="outline">
+                        <Button variant="outline" aria-label="Close navigation menu">
                             <X />
                         </Button>
                     </DrawerClose>
@@ -74,6 +100,6 @@ const MobileNav = () => {
             </div>
         </DrawerContent>
     );
-};
+}
 
 export default MobileNav;

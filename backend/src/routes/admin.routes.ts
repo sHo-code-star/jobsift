@@ -1,5 +1,6 @@
 import { Request, Router } from "express";
-import { Types } from "mongoose";
+import { convert } from "html-to-text";
+import { FilterQuery, Types } from "mongoose";
 import authentication from "../middlewares/authentication.middleware";
 import setAuthorization from "../middlewares/setAuthorization.middleware";
 import Job from "../models/job.model";
@@ -7,6 +8,7 @@ import { IUserDocument } from "../models/model-types/userTypes";
 import User from "../models/user.model";
 import Session from "../models/session.model";
 import customError from "../utils/customError";
+import { jobReviewStatus } from "../utils/jobVisibility";
 
 const router = Router();
 router.use(setAuthorization, authentication);
@@ -53,7 +55,7 @@ router.use((req, res, next) => {
 });
 
 router.get("/dashboard", async (_req, res) => {
-    const [users, jobs] = await Promise.all([
+    const [users, jobs, pendingVerifications] = await Promise.all([
         User.countDocuments({ isDeleted: { $ne: true } }),
         Job.aggregate<{ _id: string; count: number; applications: number }>([
             { $group: {
@@ -62,6 +64,9 @@ router.get("/dashboard", async (_req, res) => {
                 applications: { $sum: { $size: { $ifNull: ["$applicants", []] } } },
             } },
         ]),
+        User.countDocuments({
+            role: "recruiter", isDeleted: { $ne: true }, "recruiterVerification.status": "pending",
+        }),
     ]);
     const byStatus = { draft: 0, pending: 0, published: 0, rejected: 0 };
     let applications = 0;
@@ -69,45 +74,184 @@ router.get("/dashboard", async (_req, res) => {
         byStatus[job._id as keyof typeof byStatus] = job.count;
         applications += job.applications;
     }
-    res.json({ data: { users, applications, byStatus } });
+    res.json({ data: { users, applications, byStatus, pendingVerifications } });
 });
 
-const pendingJobs = { $or: [{ status: "pending" }, { status: { $exists: false }, isDraft: { $ne: true } }] };
+const pendingJobs = { $or: [{ status: "pending" }, { status: null, isDraft: { $ne: true } }] };
+const draftJobs = { $or: [{ status: "draft" }, { status: null, isDraft: true }] };
+const pageSize = 20;
+const getPage = (value: unknown) => Math.min(100000, Math.max(1, Number.parseInt(String(value), 10) || 1));
+
+const lastPage = (total: number) => Math.max(1, Math.ceil(total / pageSize));
+
+function searchPattern(value: unknown) {
+    if (typeof value !== "string" || !value.trim()) return undefined;
+    return new RegExp(value.trim().slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+}
+
+function accountSearch(query: Request["query"]): FilterQuery<IUserDocument> {
+    const filter: FilterQuery<IUserDocument> = { isDeleted: { $ne: true } };
+    const pattern = searchPattern(query.search);
+    if (pattern) filter.$or = [{ name: pattern }, { email: pattern }];
+    if (query.role === "candidate" || query.role === "recruiter" || query.role === "admin") filter.role = query.role;
+    if (query.access === "active" || query.access === "unverified") {
+        filter.isBlocked = { $ne: true };
+        filter.isVerified = query.access === "active" ? true : { $ne: true };
+    }
+    if (query.access === "blocked") filter.isBlocked = true;
+    if (query.verification === "unsubmitted") {
+        filter.role = "recruiter";
+        filter["recruiterVerification.status"] = { $exists: false };
+    } else if (query.verification === "pending" || query.verification === "verified" || query.verification === "rejected") {
+        filter.role = "recruiter";
+        filter["recruiterVerification.status"] = query.verification;
+    }
+    return filter;
+}
 
 router.get("/users", async (req, res) => {
-    const page = Math.max(1, Number.parseInt(String(req.query.page), 10) || 1);
-    const filter = { isDeleted: { $ne: true } };
-    const [data, total] = await Promise.all([
-        User.find(filter).select("name email role company isBlocked +recruiterVerification")
-            .populate("company", "name").sort({ _id: 1 }).skip((page - 1) * 20).limit(20),
-        User.countDocuments(filter),
-    ]);
-    res.json({ data, total });
+    const page = getPage(req.query.page);
+    const filter = accountSearch(req.query);
+    const findAccounts = (requestedPage: number) => User.find(filter)
+        .select("name email role company isBlocked isVerified createdAt +recruiterVerification")
+        .populate("company", "name").sort({ createdAt: -1, _id: -1 })
+        .skip((requestedPage - 1) * pageSize).limit(pageSize).lean();
+    let [accounts, total] = await Promise.all([findAccounts(page), User.countDocuments(filter)]);
+    const resultPage = Math.min(page, lastPage(total));
+    if (total > 0 && page !== resultPage) accounts = await findAccounts(resultPage);
+    const data = accounts.map(({ recruiterVerification, ...user }) => ({
+        ...user,
+        verificationStatus: user.role === "recruiter" ? recruiterVerification?.status ?? "unsubmitted" : undefined,
+    }));
+    res.json({ data, total, page: resultPage });
+});
+
+router.get("/users/:id/verification", async (req, res) => {
+    if (!Types.ObjectId.isValid(req.params.id)) throw customError(400, "Invalid recruiter ID");
+    const user = await User.findOne({ _id: req.params.id, role: "recruiter", isDeleted: { $ne: true } })
+        .select("+recruiterVerification");
+    if (!user) throw customError(404, "Recruiter not found");
+    res.json({ data: user.recruiterVerification ?? { status: "unsubmitted" } });
+});
+
+router.patch("/users/:id/profile", async (req, res) => {
+    if (!Types.ObjectId.isValid(req.params.id)) throw customError(400, "Invalid user ID");
+    const { name } = req.body;
+    if (typeof name !== "string" || !name.trim() || name.trim().length > 100) {
+        throw customError(400, "Enter a display name of up to 100 characters");
+    }
+    const result = await User.updateOne(
+        { _id: req.params.id, role: { $ne: "admin" }, isDeleted: { $ne: true } },
+        { $set: { name: name.trim() } },
+        { runValidators: true }
+    );
+    if (!result.matchedCount) throw customError(404, "Manageable account not found");
+    res.json({ success: true });
 });
 
 router.get("/jobs", async (req, res) => {
-    const page = Math.max(1, Number.parseInt(String(req.query.page), 10) || 1);
-    const [data, total] = await Promise.all([
-        Job.find(pendingJobs).select("title description jobType employmentMode location deadline url recruiter company skillsRequired jobCategory salaryRange experienceLevel tags")
-            .populate("company", "name").populate("recruiter", "name email")
-            .populate("skillsRequired jobCategory", "name").sort({ _id: 1 }).skip((page - 1) * 20).limit(20),
-        Job.countDocuments(pendingJobs),
-    ]);
-    res.json({ data, total });
+    const page = getPage(req.query.page);
+    const { status = "pending" } = req.query;
+    const statusFilter = status === "pending" ? pendingJobs : status === "draft" ? draftJobs
+        : status === "published" || status === "rejected" ? { status } : {};
+    const pattern = searchPattern(req.query.search);
+    const filter = pattern
+        ? { $and: [statusFilter, { $or: [{ title: pattern }, { location: pattern }] }] }
+        : statusFilter;
+    const findJobs = (requestedPage: number) => Job.find(filter)
+        .select("title location jobType deadline status isDraft jobId company recruiter createdAt")
+        .populate("company", "name").populate("recruiter", "name email")
+        .sort({ createdAt: -1, _id: -1 }).skip((requestedPage - 1) * pageSize).limit(pageSize).lean();
+    let [jobs, total] = await Promise.all([findJobs(page), Job.countDocuments(filter)]);
+    const resultPage = Math.min(page, lastPage(total));
+    if (total > 0 && page !== resultPage) jobs = await findJobs(resultPage);
+    res.json({ data: jobs.map((job) => ({ ...job, status: jobReviewStatus(job) })), total, page: resultPage });
+});
+
+router.get("/jobs/:id", async (req, res) => {
+    if (!Types.ObjectId.isValid(req.params.id)) throw customError(400, "Invalid job ID");
+    const job = await Job.findById(req.params.id)
+        .select("title description jobType employmentMode location deadline url recruiter company skillsRequired jobCategory salaryRange experienceLevel jobId status isDraft rejectionReason __v createdAt")
+        .populate("company", "name").populate("recruiter", "name email")
+        .populate("skillsRequired jobCategory", "name").lean();
+    if (!job) throw customError(404, "Job not found");
+    res.json({
+        data: {
+            ...job,
+            revision: job.__v ?? 0,
+            status: jobReviewStatus(job),
+            description: convert(String(job.description ?? ""), { wordwrap: false }),
+        },
+    });
+});
+
+const htmlEntities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+function revisionFilter(revision: number) {
+    return revision === 0 ? { __v: { $in: [0, null] } } : { __v: revision };
+}
+
+router.patch("/jobs/:id/content", async (req, res) => {
+    if (!Types.ObjectId.isValid(req.params.id)) throw customError(400, "Invalid job ID");
+    const { title, location, description, jobType, employmentMode, experienceLevel, deadline, revision } = req.body;
+    if (!Number.isSafeInteger(revision) || revision < 0) throw customError(400, "Reload the job before editing");
+    const fields = { title, location, description };
+    const limits = { title: 160, location: 160, description: 15000 };
+    const updates: Record<string, string | Date> = {};
+    for (const field of ["title", "location", "description"] as const) {
+        const value: unknown = fields[field];
+        if (value === undefined) continue;
+        if (typeof value !== "string" || value.trim().length > limits[field] || (field === "title" && !value.trim())) {
+            throw customError(400, `Enter a valid ${field} of up to ${limits[field]} characters`);
+        }
+        const trimmed = value.trim();
+        updates[field] = field === "description"
+            ? trimmed.replace(/[&<>"']/g, (character) => htmlEntities[character]).replace(/\r?\n/g, "<br>")
+            : trimmed;
+    }
+    const choices = [
+        { field: "jobType", value: jobType, options: ["full-time", "part-time", "contract", "internship"] },
+        { field: "employmentMode", value: employmentMode, options: ["Remote", "Hybrid", "Onsite"] },
+        { field: "experienceLevel", value: experienceLevel, options: ["entry", "mid", "senior", "lead"] },
+    ];
+    for (const { field, value, options } of choices) {
+        if (value === undefined) continue;
+        if (!options.includes(value)) throw customError(400, "Choose a valid job type, work setting, or experience level");
+        updates[field] = value;
+    }
+    if (deadline !== undefined) {
+        const date = typeof deadline === "string" && /^\d{4}-\d{2}-\d{2}$/.test(deadline)
+            ? new Date(deadline) : new Date(NaN);
+        if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== deadline) {
+            throw customError(400, "Enter a valid application deadline");
+        }
+        updates.deadline = date;
+    }
+    if (!Object.keys(updates).length) throw customError(400, "Change at least one job field");
+    const result = await Job.updateOne(
+        { _id: req.params.id, ...revisionFilter(revision) },
+        { $set: updates, $inc: { __v: 1 } },
+        { runValidators: true },
+    );
+    if (!result.matchedCount) throw customError(409, "This job has changed. Reopen it before editing");
+    res.json({ success: true });
 });
 
 router.patch("/jobs/:id", async (req, res) => {
     if (!Types.ObjectId.isValid(req.params.id)) throw customError(400, "Invalid job ID");
-    const { status, reason } = req.body;
+    const { status, reason, revision } = req.body;
+    if (revision !== undefined && (!Number.isSafeInteger(revision) || revision < 0)) {
+        throw customError(400, "Reload the job before reviewing");
+    }
     if (status !== "published" && status !== "rejected") throw customError(400, "Choose approve or reject");
     if (status === "rejected" && (typeof reason !== "string" || !reason.trim() || reason.length > 500)) {
         throw customError(400, "Enter a rejection reason of up to 500 characters");
     }
-    const result = await Job.updateOne({ _id: req.params.id, ...pendingJobs }, {
+    const result = await Job.updateOne({ _id: req.params.id, ...pendingJobs, ...(revision !== undefined ? revisionFilter(revision) : {}) }, {
         $set: { status, isPublished: status === "published", isDraft: false, rejectionReason: status === "rejected" ? reason.trim() : "" },
         $inc: { __v: 1 },
     });
-    if (!result.matchedCount) throw customError(409, "This job is no longer awaiting review");
+    if (!result.matchedCount) throw customError(409, "This job has changed. Reopen it before reviewing");
     res.json({ success: true });
 });
 
