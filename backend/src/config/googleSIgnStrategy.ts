@@ -22,7 +22,7 @@ passport.use(
 
                 const mode = new URLSearchParams(state?.toString()).get("mode");
                 const role =
-                    new URLSearchParams(state?.toString()).get("role") || "";
+                    new URLSearchParams(state?.toString()).get("role") === "recruiter" ? "recruiter" : "candidate";
 
                 console.log(role);
 

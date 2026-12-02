@@ -42,8 +42,13 @@ const LoginInButton = () => {
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
                     <DropdownMenuItem asChild>
-                        <Link href={`/profile/${user._id}`}>Profile</Link>
+                        {user.role === "admin"
+                            ? <Link href="/admin">Admin dashboard</Link>
+                            : <Link href={`/profile/${user._id}`}>Profile</Link>}
                     </DropdownMenuItem>
+                    {user.role === "recruiter" && (
+                        <DropdownMenuItem asChild><Link href="/recruiter-verification">Recruiter verification</Link></DropdownMenuItem>
+                    )}
                     <DropdownMenuItem disabled={loading} onClick={handleLogout}>
                         {loading ? (
                             <Loader2 className="animate-spin" />

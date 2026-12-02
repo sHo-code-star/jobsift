@@ -5,7 +5,14 @@ interface IUser {
     name?: string;
     email: string;
     password: string;
-    role?: "candidate" | "recruiter";
+    role?: "candidate" | "recruiter" | "admin";
+    recruiterVerification?: {
+        status: "pending" | "verified" | "rejected";
+        businessDocument?: "tin" | "trade-licence";
+        businessReference?: string;
+        nid?: string;
+        reason?: string;
+    };
     company?: Types.ObjectId;
     phone?: string;
     location?: string;

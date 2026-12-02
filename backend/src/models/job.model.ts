@@ -68,6 +68,8 @@ const jobSchema = new Schema(
         deadline: {
             type: Date,
         },
+        status: { type: String, enum: ["draft", "pending", "published", "rejected"] },
+        rejectionReason: String,
         isDraft: {
             type: Boolean,
             default: false,

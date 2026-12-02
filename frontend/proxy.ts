@@ -4,7 +4,7 @@ import { frontendCookie, refreshedCookieHeader } from "./lib/authCookies";
 
 const protectedRoutes = [
     "/build-resume", "/profile", "/post-job", "/edit-job", "/apply",
-    "/suggested-jobs", "/analyze-resume", "/complete-profile",
+    "/suggested-jobs", "/analyze-resume", "/complete-profile", "/admin", "/recruiter-verification",
 ];
 
 export default async function proxy(req: NextRequest) {
@@ -41,7 +41,9 @@ export default async function proxy(req: NextRequest) {
         if (!response.ok) throw new Error("Authentication service unavailable");
         const result = await response.json();
         if (!result?.success || !result.data?._id) throw new Error("Invalid authentication response");
-        if (authPage) return respond("/");
+        if (authPage) return respond(result.data.role === "admin" ? "/admin" : "/");
+        if (path === "/admin" && result.data.role !== "admin") return respond("/");
+        if (path === "/recruiter-verification" && result.data.role !== "recruiter") return respond("/");
         if ((path === "/post-job" || path.startsWith("/edit-job/")) && result.data.role !== "recruiter") return respond("/");
         if (path.startsWith("/apply/") && result.data.role !== "candidate") return respond("/find-jobs?page=1");
         return respond();
@@ -58,6 +60,6 @@ export const config = {
     matcher: [
         "/login", "/signup", "/build-resume/:path*", "/profile/:path*",
         "/post-job/:path*", "/edit-job/:path*", "/apply/:path*",
-        "/suggested-jobs/:path*", "/analyze-resume/:path*", "/complete-profile/:path*",
+        "/suggested-jobs/:path*", "/analyze-resume/:path*", "/complete-profile/:path*", "/admin", "/recruiter-verification",
     ],
 };

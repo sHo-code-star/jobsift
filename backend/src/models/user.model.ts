@@ -14,8 +14,18 @@ const userSchema = new Schema<IUserDocument, UserModel>(
         },
         role: {
             type: String,
-            enum: ["candidate", "recruiter"],
+            enum: ["candidate", "recruiter", "admin"],
             default: "candidate",
+        },
+        recruiterVerification: {
+            type: new Schema({
+                status: { type: String, enum: ["pending", "verified", "rejected"], required: true },
+                businessDocument: { type: String, enum: ["tin", "trade-licence"] },
+                businessReference: String,
+                nid: String,
+                reason: String,
+            }, { _id: false }),
+            select: false,
         },
         company: { type: Schema.Types.ObjectId, ref: "Company" },
         isOAuthUser: {

@@ -44,5 +44,5 @@ export default async function signInAction(prevState: any, formData: FormData) {
     const data = await res.json();
     await persistBackendCookies(res.headers);
 
-    redirect(`/profile/${data.data._id}`);
+    redirect(data.data.role === "admin" ? "/admin" : `/profile/${data.data._id}`);
 }

@@ -89,6 +89,12 @@ export default function UserDropDown() {
                 <DropdownMenuSeparator />
 
                 <DropdownMenuGroup>
+                    {user.role === "admin" && (
+                        <DropdownMenuItem asChild><Link href="/admin">Admin dashboard</Link></DropdownMenuItem>
+                    )}
+                    {user.role === "recruiter" && (
+                        <DropdownMenuItem asChild><Link href="/recruiter-verification">Recruiter verification</Link></DropdownMenuItem>
+                    )}
                     <DropdownMenuItem asChild>
                         <Link href="/">
                             <Home />

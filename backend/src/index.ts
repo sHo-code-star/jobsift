@@ -14,6 +14,7 @@ import globalErrorHandler from "./middlewares/globalError.middleware";
 import Session from "./models/session.model";
 
 // Routers
+import adminRouter from "./routes/admin.routes";
 import chatRouter from "./routes/chat.routes";
 import companyRouter from "./routes/compnay.routes";
 import imageRouter from "./routes/image.routes";
@@ -103,6 +104,7 @@ app.use((req: any, res, next) => {
 });
 
 app.use("/auth", userRouter);
+app.use("/admin", adminRouter);
 app.use("/job-category", jobCategoryRouter);
 app.use("/skill", skillRouter);
 app.use("/job", jobRouter);

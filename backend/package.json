@@ -7,6 +7,7 @@
         "dev": "ts-node-dev src/index.ts",
         "start": "node dist/index.js",
         "build": "tsc",
+        "admin:promote": "ts-node src/promoteAdmin.ts",
         "jobs:import": "ts-node src/runJobImport.ts"
     },
     "keywords": [],
