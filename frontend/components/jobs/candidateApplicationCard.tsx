@@ -16,6 +16,7 @@ type ApplicationEvent = { status: string; note?: string; changedAt?: string };
 type ApplicationJob = {
     _id: string;
     title: string;
+    listingAvailable?: boolean;
     location?: string;
     company?: { name?: string; logo?: string };
     application?: {
@@ -43,13 +44,15 @@ export default function CandidateApplicationCard({ job }: { job: ApplicationJob 
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex min-w-0 items-start gap-3.5">
                         <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-slate-100 bg-violet-50 text-violet-700">{job.company?.logo ? <img src={job.company.logo} alt="" className="h-full w-full object-cover" /> : <Building2 className="h-5 w-5" />}</div>
-                        <div className="min-w-0"><Link href={`/job/${job._id}`} className="line-clamp-2 text-base font-semibold leading-snug text-slate-950 hover:text-violet-700">{job.title}</Link><p className="mt-1 truncate text-sm text-slate-500">{job.company?.name || "Company"}</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">{job.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{job.location}</span>}<span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" />Applied {formatDate(application.dateApplied)}</span></div></div>
+                        <div className="min-w-0">{job.listingAvailable === false
+                            ? <p className="line-clamp-2 font-semibold text-slate-950">{job.title}</p>
+                            : <Link href={`/job/${job._id}`} className="line-clamp-2 text-base font-semibold leading-snug text-slate-950 hover:text-violet-700">{job.title}</Link>}<p className="mt-1 truncate text-sm text-slate-500">{job.company?.name || "Company"}</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">{job.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{job.location}</span>}<span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" />Applied {formatDate(application.dateApplied)}</span></div></div>
                     </div>
                     <span className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${styles[currentStatus] ?? styles.applied}`}><CircleDot className="h-3.5 w-3.5" />{labels[currentStatus] ?? currentStatus}</span>
                 </div>
 
                 <div className="mt-5 rounded-xl border border-slate-100 bg-slate-50/70 p-4">
-                    <div className="flex items-center justify-between gap-3"><h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Application progress</h3><Link href={`/job/${job._id}`} className="inline-flex items-center gap-1 text-xs font-semibold text-violet-700 hover:text-violet-900">Job details <ArrowUpRight className="h-3.5 w-3.5" /></Link></div>
+                    <div className="flex items-center justify-between gap-3"><h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Application progress</h3>{job.listingAvailable !== false && <Link href={`/job/${job._id}`} className="inline-flex items-center gap-1 text-xs font-semibold text-violet-700 hover:text-violet-900">Job details <ArrowUpRight className="h-3.5 w-3.5" /></Link>}</div>
                     <ol className="mt-4 space-y-0">
                         {history.map((event, index) => {
                             const isLatest = index === history.length - 1;

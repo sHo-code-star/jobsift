@@ -3,6 +3,7 @@ import { convert } from "html-to-text";
 import Job from "../models/job.model";
 import User from "../models/user.model";
 import customError from "../utils/customError";
+import { publishedJobFilter } from "../utils/jobVisibility";
 
 const ignoredWords = new Set([
     "about", "able", "across", "also", "and", "are", "for", "from",
@@ -201,9 +202,7 @@ export const matchJobsController = async (
         const now = new Date();
         const appliedJobIds = (user.appliedJobs ?? []).map((entry: any) => entry.jobId);
         const jobs = await Job.find({
-            isPublished: true,
-            isDraft: { $ne: true },
-            isActive: true,
+            ...publishedJobFilter,
             _id: { $nin: appliedJobIds },
             $or: [
                 { deadline: { $exists: false } },

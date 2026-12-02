@@ -9,6 +9,7 @@ import {
     BreadcrumbPage,
     BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { notFound } from "next/navigation";
 import { fetcherSever } from "@/utils/fetcherSever";
 
 type PageProps = {
@@ -24,7 +25,8 @@ const Page = async ({ params }: PageProps) => {
 
     let jobData = null;
     if (editJobId.editJobId) {
-        const res = await fetcherSever(`/job/get-job/${editJobId.editJobId}`);
+        const res = await fetcherSever(`/job/manage/${editJobId.editJobId}`);
+        if (!res?.success || !res.data) notFound();
         jobData = res.data;
     }
 

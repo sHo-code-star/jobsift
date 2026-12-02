@@ -5,6 +5,7 @@ import Job from "../models/job.model";
 import Notification from "../models/notification.model";
 import User from "../models/user.model";
 import customError from "../utils/customError";
+import { jobReviewStatus, publishedJobFilter } from "../utils/jobVisibility";
 
 interface AuthenticatedRecruiter {
     _id: Types.ObjectId | string;
@@ -39,7 +40,7 @@ export const createJobController = async (
             isDraft,
             tags,
         } = req.body;
-        const draft = isDraft === true;
+        const draft = isDraft !== false;
         const jobTitle = typeof title === "string" ? title.trim() : "";
         const descriptionText = typeof description === "string"
             ? description.replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ").trim()
@@ -53,7 +54,7 @@ export const createJobController = async (
                 !Array.isArray(skillsRequired) || skillsRequired.length === 0 ||
                 !Array.isArray(jobCategory) || jobCategory.length === 0 || !deadline;
             if (requiredMissing) {
-                return next(customError(400, "Add the job details, company, skills, category, and application deadline before publishing"));
+                return next(customError(400, "Add the job details, company, skills, category, and application deadline before submitting for review"));
             }
             const deadlineDate = new Date(deadline);
             if (Number.isNaN(deadlineDate.getTime()) || deadlineDate.setHours(0, 0, 0, 0) < new Date().setHours(0, 0, 0, 0)) {
@@ -93,7 +94,8 @@ export const createJobController = async (
             deadline: deadline ? new Date(deadline) : undefined,
             isActive: true,
             isFeatured: false,
-            isPublished: !draft,
+            status: draft ? "draft" : "pending",
+            isPublished: false,
             tags: Array.isArray(tags) ? tags.filter((tag: unknown) => typeof tag === "string").map((tag: string) => tag.trim()).filter(Boolean) : [],
             isDraft: draft,
         });
@@ -102,7 +104,7 @@ export const createJobController = async (
 
         res.status(201).json({
             success: true,
-            message: "Job Created Successfully",
+            message: draft ? "Draft saved" : "Job submitted for review",
             data: newJob,
         });
     } catch (err) {
@@ -120,7 +122,7 @@ export const getAllJobsController = async (
         const limit = parseInt(req.query.limit as string) || 10;
         const skip = (page - 1) * limit;
 
-        const filter: any = { isPublished: true };
+        const filter: any = { ...publishedJobFilter };
 
         if (req.query.title) {
             filter.$or = [
@@ -178,14 +180,15 @@ export const getJobByIdController = async (
             return next(customError(400, "Job ID is required"));
         }
 
-        const job = await Job.findById(id).select("-applicants");
+        const job = await Job.findOneAndUpdate(
+            { _id: id, ...publishedJobFilter },
+            { $inc: { views: 1 } },
+            { new: true }
+        ).select("-applicants -bookmarkedBy");
 
         if (!job) {
             return next(customError(404, "Job not found"));
         }
-
-        (job as any).views++;
-        await job.save();
 
         res.status(200).json({
             success: true,
@@ -208,8 +211,8 @@ export const getFeaturedJobs = async (
         const skip = (page - 1) * limit;
 
         const [jobs, total] = await Promise.all([
-            Job.find({ isFeatured: true }).select("-applicants").skip(skip).limit(limit),
-            Job.countDocuments({ isFeatured: true }),
+            Job.find({ ...publishedJobFilter, isFeatured: true }).select("-applicants").skip(skip).limit(limit),
+            Job.countDocuments({ ...publishedJobFilter, isFeatured: true }),
         ]);
 
         res.status(200).json({
@@ -252,6 +255,15 @@ export const getRecruiterJobsController = async (
         const skip = (page - 1) * limit;
 
         const filter: any = { recruiter: recruiterId };
+        const status = req.query.status;
+        if (status === "draft" || status === "pending") {
+            filter.$and = [{ $or: [
+                { status },
+                { status: { $exists: false }, isDraft: status === "draft" ? true : { $ne: true } },
+            ] }];
+        } else if (status === "published" || status === "rejected") {
+            filter.status = status;
+        }
 
         if (req.query.title) {
             filter.$or = [
@@ -276,6 +288,7 @@ export const getRecruiterJobsController = async (
             Job.find(filter)
                 .populate("recruiter", "name email")
                 .populate("applicants.candidateId", "name email phone location profilePicture skills")
+                .sort({ createdAt: -1, _id: -1 })
                 .skip(skip)
                 .limit(limit),
             Job.countDocuments(filter),
@@ -284,17 +297,21 @@ export const getRecruiterJobsController = async (
         res.status(200).json({
             success: true,
             message: "Recruiter jobs fetched successfully",
-            data: jobs,
-            pagination: {
-                total,
-                page,
-                limit,
-                totalPages: Math.ceil(total / limit),
-            },
+            data: jobs.map((job) => ({ ...job.toObject(), status: jobReviewStatus(job) })),
+            pagination: { total, page, limit, totalPages: Math.ceil(total / limit) },
         });
     } catch (err) {
         next(err);
     }
+};
+
+export const getRecruiterJobForEdit: import("express").RequestHandler = async (req, res) => {
+    const user = req.user as AuthenticatedRecruiter | undefined;
+    if (user?.role !== "recruiter") throw customError(403, "Recruiter account required");
+    if (!Types.ObjectId.isValid(String(req.params.id))) throw customError(400, "Invalid job ID");
+    const job = await Job.findOne({ _id: req.params.id, recruiter: user._id }).select("-applicants -bookmarkedBy");
+    if (!job) throw customError(404, "Job not found");
+    res.json({ success: true, data: { ...job.toObject(), status: jobReviewStatus(job) } });
 };
 
 export const updateJobController = async (
@@ -354,7 +371,7 @@ export const updateJobController = async (
         if (updates.deadline === "") delete updates.deadline;
 
         const nextIsDraft = updates.isDraft === undefined
-            ? existingJob.isDraft
+            ? jobReviewStatus(existingJob) === "draft"
             : updates.isDraft === true;
         const nextCompanyId = updates.company ?? existingJob.company;
         if (nextCompanyId) {
@@ -371,11 +388,10 @@ export const updateJobController = async (
                 ? candidate.description.replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ").trim()
                 : "";
             if (!candidate.title?.trim() || !descriptionText || !candidate.jobType || !candidate.employmentMode || !candidate.location?.trim() || !candidate.company || !candidate.skillsRequired?.length || !candidate.jobCategory?.length || !candidate.deadline) {
-                return next(customError(400, "Complete the required job details before publishing"));
+                return next(customError(400, "Complete the required job details before submitting for review"));
             }
             const deadlineDate = new Date(candidate.deadline);
-            const deadlineChangedOrDraftPublished = updates.deadline !== undefined || (existingJob.isDraft && !nextIsDraft);
-            if (Number.isNaN(deadlineDate.getTime()) || (deadlineChangedOrDraftPublished && deadlineDate.setHours(0, 0, 0, 0) < new Date().setHours(0, 0, 0, 0))) {
+            if (Number.isNaN(deadlineDate.getTime()) || deadlineDate.setHours(0, 0, 0, 0) < new Date().setHours(0, 0, 0, 0)) {
                 return next(customError(400, "Application deadline must be today or later"));
             }
         }
@@ -387,14 +403,20 @@ export const updateJobController = async (
                 return next(customError(400, "Enter a valid salary range"));
             }
         }
-        if (updates.isDraft !== undefined) {
-            updates.isDraft = nextIsDraft;
-            updates.isPublished = !nextIsDraft;
+        Object.assign(existingJob, updates, {
+            status: nextIsDraft ? "draft" : "pending",
+            isDraft: nextIsDraft,
+            isPublished: false,
+            rejectionReason: "",
+        });
+        try {
+            await existingJob.save();
+        } catch (error) {
+            if ((error as Error).name === "VersionError") {
+                return next(customError(409, "This job changed. Reload it before editing."));
+            }
+            throw error;
         }
-
-        // Apply updates
-        Object.assign(existingJob, updates);
-        await existingJob.save();
 
         res.status(200).json({
             success: true,
@@ -460,7 +482,7 @@ export const toggleBookmarkController = async (
         }
 
         const user = await User.findById(authUser._id);
-        const job = await Job.findById(jobId);
+        const job = await Job.findOne({ _id: jobId, ...publishedJobFilter });
 
         if (!user || !job) {
             return next(customError(404, "User or Job not found"));
@@ -527,14 +549,16 @@ export const getBookmarkedJobsController = async (
 
         const user = await User.findById(authUser._id).populate({
             path: "savedJobs.jobId",
-            populate: { path: "company recruiter skillsRequired jobCategory" },
+            match: publishedJobFilter,
+            select: "-applicants -bookmarkedBy",
+            populate: [{ path: "company skillsRequired jobCategory" }, { path: "recruiter", select: "name" }],
         });
 
         if (!user) {
             return next(customError(404, "User not found"));
         }
 
-        const savedJobs = (user.savedJobs ?? []).map((item) => item.jobId);
+        const savedJobs = (user.savedJobs ?? []).map((item) => item.jobId).filter(Boolean);
 
         res.status(200).json({
             success: true,
@@ -571,6 +595,7 @@ export const getMyApplicationsController = async (
         const savedApplications = authUser.appliedJobs ?? [];
         const jobIds = savedApplications.map((application) => application.jobId);
         const jobs = await Job.find({ _id: { $in: jobIds } })
+            .select("title location company status isPublished isDraft isActive applicants")
             .populate("company", "name logo industry")
             .sort({ updatedAt: -1 });
         const candidateId = String(authUser._id);
@@ -582,10 +607,13 @@ export const getMyApplicationsController = async (
                 (application) => String(application.jobId) === String(job._id)
             );
             const applicantData = applicant?.toObject ? applicant.toObject() : applicant;
-            const publicJobData = job.toObject() as Record<string, any>;
-            delete publicJobData.applicants;
+            const listingAvailable = job.status === "published" && job.isPublished === true &&
+                job.isDraft !== true && job.isActive === true;
             return {
-                ...publicJobData,
+                _id: job._id,
+                title: listingAvailable ? job.title : applicantData?.jobTitle ?? "Job listing unavailable",
+                listingAvailable,
+                ...(listingAvailable ? { location: job.location, company: job.company } : {}),
                 application: {
                     ...(applicantData ?? {}),
                     status: applicantData?.status ?? "applied",
@@ -707,7 +735,7 @@ export const applyJobController = async (
             return next(customError(400, "Job ID is required"));
         }
 
-        const job = await Job.findById(jobId).populate(
+        const job = await Job.findOne({ _id: jobId, ...publishedJobFilter }).populate(
             "recruiter",
             "_id name email"
         );
@@ -740,7 +768,7 @@ export const applyJobController = async (
 
         const alreadyApplied =
             authUser.appliedJobs?.some((application) => String(application.jobId) === String(job._id)) ||
-            job.applicants.some((a: any) => a.user.toString() === authUser._id.toString());
+            job.applicants.some((a: any) => String(a.candidateId) === String(authUser._id));
 
         if (alreadyApplied) {
             return next(
@@ -760,6 +788,7 @@ export const applyJobController = async (
         job.applicants.push({
             candidateId: authUser._id,
             user: authUser.name || "Candidate",
+            jobTitle: job.title,
             resume: resume.trim(),
             coverLetter: typeof coverLetter === "string" ? coverLetter.trim() : "",
             dateApplied: applicationDate,

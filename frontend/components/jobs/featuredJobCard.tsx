@@ -37,6 +37,8 @@ const FeaturedJobCard = ({
     cardClassName?: string;
 }) => {
     const { user } = useAuthStore((state) => state);
+    const owner = Boolean(user?._id && user._id === (featuredJobs?.recruiter?._id ?? featuredJobs?.recruiter));
+    const managedJob = isRecuiter && owner;
     const salary = salaryFormat(featuredJobs?.salaryRange);
     const postedDate = featuredJobs?.openings ?? featuredJobs?.createdAt;
     const isExpired =
@@ -90,7 +92,7 @@ const FeaturedJobCard = ({
                         <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0 flex-1">
                                 <Link
-                                    href={`/job/${featuredJobs?._id}`}
+                                    href={managedJob && featuredJobs.status !== "published" ? `/edit-job/${featuredJobs._id}` : `/job/${featuredJobs?._id}`}
                                     className="group/title"
                                 >
                                     <CardTitle className="mb-1 line-clamp-2 text-base font-semibold leading-snug text-current transition-colors group-hover/title:text-violet-700 sm:text-lg">
@@ -106,13 +108,11 @@ const FeaturedJobCard = ({
                             </div>
 
                             <div className="flex shrink-0 items-center gap-1.5">
-                                <BookMarkButton
+                                {!managedJob && <BookMarkButton
                                     jobId={featuredJobs?._id}
                                     className="h-9 w-9 rounded-lg border-slate-200 bg-white p-0 text-slate-500 shadow-none hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700"
-                                />
-                                {user &&
-                                    user?._id ===
-                                        featuredJobs?.recruiter?._id && (
+                                />}
+                                {owner && (
                                         <>
                                             <Link
                                                 href={`/edit-job/${featuredJobs?._id}`}
@@ -140,6 +140,9 @@ const FeaturedJobCard = ({
                             </div>
                         </div>
 
+                        {managedJob && featuredJobs.rejectionReason && (
+                            <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">Review feedback: {featuredJobs.rejectionReason}</p>
+                        )}
                         <ul className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-500">
                             {featuredJobs?.experienceLevel && (
                                 <li className="flex items-center gap-2">
@@ -195,7 +198,7 @@ const FeaturedJobCard = ({
                                     {featuredJobs?.matchPercent}% match
                                 </div>
                             )}
-                            {isRecuiter && (
+                            {managedJob && (
                                 <RecruiterApplicantsDialog
                                     job={{
                                         _id: featuredJobs._id,

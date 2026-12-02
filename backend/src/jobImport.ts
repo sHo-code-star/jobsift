@@ -193,7 +193,8 @@ const getAndCreateJobs = async (allJobs: any[]) => {
                 isActive: job.dateDeleted !== null ? false : true,
                 isFeatured: false,
                 tags: skillsName,
-                isPublished: true,
+                status: "pending",
+                isPublished: false,
             };
 
             if (skillIDS.length > 0) {
@@ -209,4 +210,3 @@ const getAndCreateJobs = async (allJobs: any[]) => {
         console.error("Error saving Jobs:", error);
     }
 };
-

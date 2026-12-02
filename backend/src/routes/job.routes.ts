@@ -9,6 +9,7 @@ import {
     getFeaturedJobs,
     getJobByIdController,
     getRecruiterJobsController,
+    getRecruiterJobForEdit,
     toggleBookmarkController,
     updateApplicationStatusController,
     updateJobController,
@@ -35,6 +36,7 @@ jobRouter.get(
     getJobByIdController
 );
 
+jobRouter.get("/manage/:id", setAuthorization, authecticationMiddleware, getRecruiterJobForEdit);
 jobRouter.get("/get-featured", getFeaturedJobs);
 jobRouter.get("/recruiter/:recruiterId", setAuthorization, authecticationMiddleware, getRecruiterJobsController);
 jobRouter.get("/my-applications", setAuthorization, authecticationMiddleware, getMyApplicationsController);

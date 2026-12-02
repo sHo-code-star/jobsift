@@ -5,6 +5,7 @@ import InterViewModel from "../models/interview.model";
 import Job from "../models/job.model";
 import User from "../models/user.model";
 import customError from "../utils/customError";
+import { publishedJobFilter } from "../utils/jobVisibility";
 
 export const interViewHealth = async (
     req: Request,
@@ -28,7 +29,7 @@ export const generateInterview = async (
 
     try {
         const [job, user] = await Promise.all([
-            Job.findById({ _id: jobid }),
+            Job.findOne({ _id: jobid, ...publishedJobFilter }),
             User.findById({ _id: userid }),
         ]);
 

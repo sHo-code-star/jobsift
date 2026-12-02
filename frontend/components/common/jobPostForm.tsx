@@ -119,7 +119,7 @@ const JobPostForm: React.FC<JobPostFormProps> = ({
 
     const validateForm = () => {
         if (!formValue.title.trim()) return "Job title is required";
-        if (!userCompanyId || !formValue.company) return "Link your company to your recruiter account before publishing";
+        if (!userCompanyId || !formValue.company) return "Link your company to your recruiter account before submitting for review";
         if (!formValue.location.trim()) return "Add the job location or enter Remote";
         if (!formValue.skills.length) return "Select at least one skill";
         if (!formValue.categories.length) return "Select at least one category";
@@ -186,14 +186,8 @@ const JobPostForm: React.FC<JobPostFormProps> = ({
                 throw new Error(result?.message || "Could not save this job.");
             }
 
-            toast.success(
-                isDraft
-                    ? "Draft saved successfully!"
-                    : jobData
-                    ? "Job updated successfully!"
-                    : "Job posted successfully!"
-            );
-            router.push(`/profile/${user?._id}/my-jobs?page=1`);
+            toast.success(isDraft ? "Draft saved" : "Job submitted for review");
+            router.push(`/profile/${user?._id}/my-jobs?page=1&status=${isDraft ? "draft" : "pending"}`);
         } catch (err: any) {
             toast.error(err?.message || "Failed to save job. Please try again.");
         } finally {
@@ -416,7 +410,7 @@ const JobPostForm: React.FC<JobPostFormProps> = ({
                                 ) : jobData ? (
                                     "Update Job"
                                 ) : (
-                                    "Post Job"
+                                    "Submit for review"
                                 )}
                             </Button>
                             </div>
@@ -439,7 +433,7 @@ const JobPostForm: React.FC<JobPostFormProps> = ({
                 </Card>
                 <div className="rounded-2xl border border-slate-200 bg-white p-4 text-xs leading-5 text-slate-500">
                     <p className="flex items-center gap-2 font-semibold text-slate-800"><Building2 className="h-4 w-4 text-violet-700" /> Posting as your company</p>
-                    <p className="mt-2">{userCompanyId ? "Your post will use the company linked to your recruiter account." : "Link a company to your recruiter account before publishing. You can still save a draft."}</p>
+                    <p className="mt-2">{userCompanyId ? "Your post will use the company linked to your recruiter account." : "Link a company to your recruiter account before submitting for review. You can still save a draft."}</p>
                 </div>
             </aside>
             </div>

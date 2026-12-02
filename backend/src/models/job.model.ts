@@ -95,6 +95,7 @@ const jobSchema = new Schema(
                 user: {
                     type: String,
                 },
+                jobTitle: String,
                 resume: {
                     type: String,
                 },
@@ -154,6 +155,7 @@ const jobSchema = new Schema(
     },
     {
         timestamps: true,
+        optimisticConcurrency: true,
     }
 );
 
