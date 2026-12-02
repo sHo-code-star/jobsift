@@ -11,6 +11,7 @@ import { Server } from "socket.io";
 import connnectMongo from "./config/dbConfig";
 import "./config/googleSIgnStrategy";
 import globalErrorHandler from "./middlewares/globalError.middleware";
+import Job from "./models/job.model";
 import Session from "./models/session.model";
 
 // Routers
@@ -28,6 +29,7 @@ import analyzeRouter from "./routes/resumeAnalyze.route";
 import skillRouter from "./routes/skill.routes";
 import uploadRouter from "./routes/uploadResume.routes";
 import userRouter from "./routes/user.routes";
+import { flushApplicationUpdates } from "./services/applicationUpdates";
 import socketHandler from "./utils/socketHandler";
 
 dotenv.config();
@@ -131,6 +133,10 @@ const startServer = async () => {
         console.log("✅ MongoDB connected");
         await Session.syncIndexes();
         console.log("✅ Session indexes synced");
+
+        await Job.init();
+        setInterval(() => void flushApplicationUpdates(io), 15000).unref();
+        void flushApplicationUpdates(io);
 
         server.listen(port, () => {
             console.log(`🚀 Server running on port ${port}`);

@@ -1,5 +1,17 @@
 import { model, Schema, Types } from "mongoose";
 
+const applicationUpdateSchema = new Schema({
+    candidate: { type: Schema.Types.ObjectId, required: true },
+    sender: { type: Schema.Types.ObjectId, required: true },
+    title: { type: String, required: true },
+    status: { type: String, required: true },
+    note: String,
+    nextAttemptAt: { type: Date, default: Date.now },
+    attempts: { type: Number, default: 0 },
+    notified: { type: Boolean, default: false },
+    emailed: { type: Boolean, default: false },
+});
+
 const jobSchema = new Schema(
     {
         jobId: {
@@ -86,6 +98,7 @@ const jobSchema = new Schema(
             type: Boolean,
             default: false,
         },
+        applicationUpdates: { type: [applicationUpdateSchema], select: false },
         applicants: [
             {
                 candidateId: {
@@ -159,6 +172,7 @@ const jobSchema = new Schema(
     }
 );
 
+jobSchema.index({ "applicationUpdates.nextAttemptAt": 1 }, { sparse: true });
 jobSchema.index({ title: "text", description: "text", location: "text" });
 
 const Job = model("Job", jobSchema);

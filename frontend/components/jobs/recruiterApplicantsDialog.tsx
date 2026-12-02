@@ -148,7 +148,7 @@ export default function RecruiterApplicantsDialog({
                         const candidate = getCandidate(applicant);
                         const currentStatus = applicant.status ?? "applied";
                         const draft = drafts[applicant._id] ?? { status: currentStatus, note: applicant.statusNote ?? "" };
-                        const hasChanged = draft.status !== currentStatus || draft.note !== (applicant.statusNote ?? "");
+                        const hasChanged = draft.status !== currentStatus;
                         return (
                             <article key={applicant._id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start">

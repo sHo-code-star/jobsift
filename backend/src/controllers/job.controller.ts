@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { Types } from "mongoose";
 import { IUserDocument } from "../models/model-types/userTypes";
+import { flushApplicationUpdates } from "../services/applicationUpdates";
 import { MatchJob, scoreJob } from "../services/jobScore";
 import Company from "../models/company.model";
 import Job from "../models/job.model";
@@ -531,7 +532,10 @@ export const deleteJobController = async (
             return next(customError(403, "Not authorized to delete this job"));
         }
 
-        await job.deleteOne();
+        const deleted = await Job.deleteOne({ _id: job._id, "applicationUpdates.0": { $exists: false } });
+        if (!deleted.deletedCount) {
+            return next(customError(409, "This job has candidate updates awaiting delivery. Try again shortly."));
+        }
 
         res.status(200).json({
             success: true,
@@ -717,7 +721,7 @@ export const getMyApplicationsController = async (
 };
 
 export const updateApplicationStatusController = async (
-    req: CustomRequest,
+    req: Request,
     res: Response,
     next: NextFunction
 ) => {
@@ -735,7 +739,7 @@ export const updateApplicationStatusController = async (
             return next(customError(400, "Candidate update must be 500 characters or fewer"));
         }
 
-        const job = await Job.findById(jobId);
+        const job = await Job.findById(jobId).select("+applicationUpdates");
         if (!job) return next(customError(404, "Job not found"));
         if (String(job.recruiter) !== String(authUser._id)) {
             return next(customError(403, "You can only manage applicants for your own jobs"));
@@ -761,23 +765,27 @@ export const updateApplicationStatusController = async (
             applicant.candidateId = matchingCandidates[0]._id;
         }
 
-        applicant.status = status;
-        applicant.statusNote = note.trim();
-        applicant.statusHistory.push({ status, note: note.trim(), changedAt: new Date(), changedBy: authUser._id });
-        await job.save();
-
-        try {
-            const notification = await Notification.create({
+        if (applicant.status !== status) {
+            const trimmedNote = note.trim();
+            applicant.status = status;
+            applicant.statusNote = trimmedNote;
+            applicant.statusHistory.push({ status, note: trimmedNote, changedAt: new Date(), changedBy: authUser._id });
+            job.applicationUpdates.push({
+                candidate: applicant.candidateId,
                 sender: authUser._id,
-                recipient: applicant.candidateId,
-                message: `Your application for "${job.title}" moved to ${status === "rejected" ? "not selected" : status}`,
-                type: status === "interview" ? "interview" : "application",
-                link: `/profile/${applicant.candidateId}/applied-jobs`,
+                title: job.title,
+                status,
+                note: trimmedNote,
             });
-            await notification.populate("sender", "name profilePicture");
-            if (req.io) req.io.to(String(applicant.candidateId)).emit("new_notification", { notification });
-        } catch (notificationError) {
-            console.error("Application status saved, but candidate notification failed:", notificationError);
+            try {
+                await job.save();
+            } catch (error) {
+                if ((error as Error).name === "VersionError") {
+                    return next(customError(409, "The application changed. Reload it before updating the stage."));
+                }
+                throw error;
+            }
+            void flushApplicationUpdates(req.io);
         }
 
         await job.populate("applicants.candidateId", "name email phone location profilePicture skills");
