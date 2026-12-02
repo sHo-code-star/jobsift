@@ -23,13 +23,13 @@ async function jobsWithScoringFields(jobs: object[]) {
     ]) as unknown as MatchJob[];
 }
 
-async function jobResults(jobs: ReadonlyArray<{ toObject: () => object }>, request: Request) {
+async function jobResults(jobs: ReadonlyArray<{ toObject: () => object }>, request: Request, alreadyPopulated = false) {
     const account = request.user as IUserDocument | undefined;
     const results = jobs.map((job) => job.toObject());
     if (account?.role !== "candidate") return results;
 
     // Populate separate copies for scoring so public response fields keep their existing format.
-    const scoringJobs = await jobsWithScoringFields(results);
+    const scoringJobs = alreadyPopulated ? results as MatchJob[] : await jobsWithScoringFields(results);
     return results.map((job, index) => ({ ...job, ...scoreJob(account, scoringJobs[index]) }));
 }
 
@@ -651,7 +651,7 @@ export const getBookmarkedJobsController = async (
         res.status(200).json({
             success: true,
             message: "Bookmarked jobs fetched successfully",
-            data: await jobResults(savedJobs, req),
+            data: await jobResults(savedJobs, req, true),
         });
     } catch (err) {
         next(err);

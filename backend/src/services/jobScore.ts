@@ -53,8 +53,10 @@ const getExperienceRank = (experience?: string) => {
     if (/\b(?:senior|sr)\b/.test(value)) return 2;
     if (/\b(?:mid|intermediate)\b/.test(value)) return 1;
 
-    const years = Number(value.match(/\d+(?:\.\d+)?/)?.[0]);
-    if (!Number.isFinite(years)) return undefined;
+    const duration = experience?.match(/(\d+(?:\.\d+)?)\s*(months?\b|mos?\b|years?\b|yrs?\b)?/i);
+    if (!duration) return undefined;
+    const amount = Number(duration[1]);
+    const years = /^mo/i.test(duration[2] ?? "") ? amount / 12 : amount;
     if (years >= 8) return 3;
     if (years >= 4) return 2;
     if (years >= 2) return 1;

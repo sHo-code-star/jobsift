@@ -16,3 +16,5 @@ Each signal contributes between zero and its base weight. The score divides the 
 The skills breakdown compares declared candidate skills with the job’s structured requirements. Common aliases such as React.js and React are normalized. Job descriptions and profile text can influence the score through term overlap. The scorer uses candidate profile fields and does not parse attached resume files.
 
 Recruiters see applicants ordered by score on each job. The same rules compare the job with each candidate’s current profile. The date of application breaks ties, with the earliest application first. If an older application cannot be linked unambiguously to a candidate profile, the ranking lists it last and marks its score as unavailable.
+
+The [matching evaluation](matching-evaluation.md) compares the scorer with manually labelled synthetic resume–job pairs.

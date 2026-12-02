@@ -1,0 +1,262 @@
+{
+  "jobs": [
+    {
+      "id": "F",
+      "title": "Frontend developer",
+      "description": "Build React and TypeScript web interfaces. Use CSS and improve accessibility.",
+      "skillsRequired": [
+        "React",
+        "TypeScript",
+        "CSS",
+        "Accessibility"
+      ],
+      "experienceLevel": "mid",
+      "location": "Dhaka",
+      "employmentMode": "onsite",
+      "jobType": "full-time",
+      "salaryRange": {
+        "max": 90000
+      }
+    },
+    {
+      "id": "B",
+      "title": "Backend API engineer",
+      "description": "Build Node.js and Express APIs backed by PostgreSQL. Own Docker deployments.",
+      "skillsRequired": [
+        "Node.js",
+        "Express",
+        "PostgreSQL",
+        "Docker"
+      ],
+      "experienceLevel": "mid",
+      "location": "Dhaka",
+      "employmentMode": "hybrid",
+      "jobType": "full-time",
+      "salaryRange": {
+        "max": 110000
+      }
+    },
+    {
+      "id": "D",
+      "title": "Data analyst",
+      "description": "Clean data using Python and SQL. Build Tableau dashboards and apply statistics.",
+      "skillsRequired": [
+        "Python",
+        "SQL",
+        "Tableau",
+        "Statistics"
+      ],
+      "experienceLevel": "entry",
+      "location": "Remote",
+      "employmentMode": "remote",
+      "jobType": "contract",
+      "salaryRange": {
+        "max": 70000
+      }
+    }
+  ],
+  "resumes": [
+    {
+      "id": "R1",
+      "title": "Frontend specialist",
+      "resume": "Four years shipping accessible React and TypeScript apps. Uses CSS and accessibility audits. No server-side or analytics experience.",
+      "profile": {
+        "skills": [
+          "React.js",
+          "TS",
+          "CSS",
+          "Accessibility"
+        ],
+        "experience": "4 years",
+        "location": "Dhaka",
+        "bio": "Build accessible React TypeScript web interfaces with CSS.",
+        "jobPreferences": {
+          "jobType": "full-time",
+          "expectedSalary": 85000
+        }
+      },
+      "labels": {
+        "F": [
+          "Strong",
+          "Implemented all four requirements at the expected level."
+        ],
+        "B": [
+          "Weak",
+          "No evidence of backend delivery."
+        ],
+        "D": [
+          "Weak",
+          "No evidence of analytics tools or work."
+        ]
+      }
+    },
+    {
+      "id": "R2",
+      "title": "Backend specialist",
+      "resume": "Five years building Node.js and Express APIs backed by PostgreSQL. Owns Docker deployments and writes SQL migrations.",
+      "profile": {
+        "skills": [
+          "NodeJS",
+          "Express",
+          "PostgreSQL",
+          "Docker",
+          "SQL"
+        ],
+        "experience": "5 years",
+        "location": "Dhaka",
+        "bio": "Build Node Express APIs PostgreSQL and Docker deployments.",
+        "jobPreferences": {
+          "jobType": "full-time",
+          "expectedSalary": 100000
+        }
+      },
+      "labels": {
+        "F": [
+          "Weak",
+          "No work in the frontend stack."
+        ],
+        "B": [
+          "Strong",
+          "Covers the stack and deployment responsibilities."
+        ],
+        "D": [
+          "Weak",
+          "SQL alone gives limited evidence of data analysis."
+        ]
+      }
+    },
+    {
+      "id": "R3",
+      "title": "Junior analyst",
+      "resume": "One year using Python, SQL and Tableau to build dashboards and test statistically meaningful trends.",
+      "profile": {
+        "skills": [
+          "Python",
+          "SQL",
+          "Tableau",
+          "Statistics"
+        ],
+        "experience": "1 year",
+        "location": "Sylhet",
+        "bio": "Clean data using Python and SQL and build Tableau dashboards using statistics.",
+        "jobPreferences": {
+          "jobType": "contract",
+          "expectedSalary": 65000
+        }
+      },
+      "labels": {
+        "F": [
+          "Weak",
+          "No frontend experience."
+        ],
+        "B": [
+          "Weak",
+          "Database querying differs from API ownership."
+        ],
+        "D": [
+          "Strong",
+          "Hands-on evidence across all requirements."
+        ]
+      }
+    },
+    {
+      "id": "R4",
+      "title": "Frontend newcomer",
+      "resume": "Built a React and CSS portfolio. Read TypeScript and accessibility tutorials, with no use in a project.",
+      "profile": {
+        "skills": [
+          "React",
+          "CSS",
+          "TypeScript",
+          "Accessibility"
+        ],
+        "experience": "6 months",
+        "location": "Dhaka",
+        "bio": "React TypeScript web interfaces with CSS and accessibility tutorials.",
+        "jobPreferences": {
+          "jobType": "full-time",
+          "expectedSalary": 45000
+        }
+      },
+      "labels": {
+        "F": [
+          "Partial",
+          "Two requirements were studied only and the work is below mid-level."
+        ],
+        "B": [
+          "Weak",
+          "No work on APIs or deployments."
+        ],
+        "D": [
+          "Weak",
+          "No evidence of analytical work."
+        ]
+      }
+    },
+    {
+      "id": "R5",
+      "title": "Full-stack generalist",
+      "resume": "Three years delivering React, TypeScript and CSS interfaces plus Express and Node APIs. Worked with MySQL. No accessibility audit, PostgreSQL or Docker ownership.",
+      "profile": {
+        "skills": [
+          "React",
+          "TypeScript",
+          "CSS",
+          "Node.js",
+          "Express",
+          "MySQL"
+        ],
+        "experience": "3 years",
+        "location": "Sylhet",
+        "bio": "Build frontend web interfaces and Express APIs.",
+        "jobPreferences": {
+          "jobType": "full-time",
+          "expectedSalary": 80000
+        }
+      },
+      "labels": {
+        "F": [
+          "Partial",
+          "Three relevant skills with accessibility and level gaps."
+        ],
+        "B": [
+          "Partial",
+          "API experience is relevant but two stack requirements are absent."
+        ],
+        "D": [
+          "Weak",
+          "No record of analytics delivery."
+        ]
+      }
+    },
+    {
+      "id": "R6",
+      "title": "Analyst with sparse profile",
+      "resume": "Two years analysing sales using Python, SQL, Tableau and regression statistics. Resume documents projects, but the JobSift skills field is blank.",
+      "profile": {
+        "skills": [],
+        "experience": "2 years",
+        "location": "Dhaka",
+        "bio": "Built sales reports and dashboards.",
+        "jobPreferences": {
+          "jobType": "contract",
+          "expectedSalary": 55000
+        }
+      },
+      "labels": {
+        "F": [
+          "Weak",
+          "No interface development evidence."
+        ],
+        "B": [
+          "Weak",
+          "No API engineering experience."
+        ],
+        "D": [
+          "Strong",
+          "The attached resume establishes hands-on evidence across all listed requirements."
+        ]
+      }
+    }
+  ]
+}
