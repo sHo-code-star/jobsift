@@ -15,6 +15,7 @@ import {
     updateJobController,
 } from "../controllers/job.controller";
 import authecticationMiddleware from "../middlewares/authentication.middleware";
+import optionalAuthentication from "../middlewares/optionalAuthentication";
 import setAuthorization from "../middlewares/setAuthorization.middleware";
 const jobRouter = Router();
 
@@ -26,18 +27,18 @@ jobRouter.post(
 );
 jobRouter.get(
     "/get-all-jobs",
-
+    optionalAuthentication,
     getAllJobsController
 );
 
 jobRouter.get(
     "/get-job/:id",
-
+    optionalAuthentication,
     getJobByIdController
 );
 
 jobRouter.get("/manage/:id", setAuthorization, authecticationMiddleware, getRecruiterJobForEdit);
-jobRouter.get("/get-featured", getFeaturedJobs);
+jobRouter.get("/get-featured", optionalAuthentication, getFeaturedJobs);
 jobRouter.get("/recruiter/:recruiterId", setAuthorization, authecticationMiddleware, getRecruiterJobsController);
 jobRouter.get("/my-applications", setAuthorization, authecticationMiddleware, getMyApplicationsController);
 jobRouter.patch(

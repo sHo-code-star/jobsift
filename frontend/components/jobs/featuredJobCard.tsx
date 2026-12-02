@@ -22,6 +22,7 @@ import { Button } from "../ui/button";
 import { Card, CardContent, CardTitle } from "../ui/card";
 import RecruiterApplicantsDialog from "./recruiterApplicantsDialog";
 import Tag from "./tag";
+import JobMatchSummary from "./jobMatchSummary";
 
 const FeaturedJobCard = ({
     featuredJobs,
@@ -193,11 +194,6 @@ const FeaturedJobCard = ({
                                     <Tag type={featuredJobs.employmentMode} />
                                 )}
                             </div>
-                            {isSuggested && (
-                                <div className="flex items-center justify-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-100">
-                                    {featuredJobs?.matchPercent}% match
-                                </div>
-                            )}
                             {managedJob && (
                                 <RecruiterApplicantsDialog
                                     job={{
@@ -221,16 +217,8 @@ const FeaturedJobCard = ({
                                 ))}
                             </ul>
                         )}
-                        {isSuggested && featuredJobs?.matchedSkills?.length > 0 && (
-                            <div className="mt-3 flex flex-wrap items-center gap-2">
-                                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Shared skills</span>
-                                {featuredJobs.matchedSkills.slice(0, 4).map((skill: string, index: number) => (
-                                    <span key={`${skill}-${index}`} className="rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-medium text-violet-800">{skill}</span>
-                                ))}
-                                {featuredJobs.matchedSkills.length > 4 && (
-                                    <span className="text-[11px] text-slate-500">+{featuredJobs.matchedSkills.length - 4} more</span>
-                                )}
-                            </div>
+                        {typeof featuredJobs.matchPercent === "number" && (
+                            <div className="mt-3"><JobMatchSummary match={featuredJobs} /></div>
                         )}
                     </div>
                 </div>

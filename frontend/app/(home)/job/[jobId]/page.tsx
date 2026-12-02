@@ -2,6 +2,8 @@ import ApplyJobButton from "@/components/common/applyJobButton";
 import ContainerWrapper from "@/components/common/containerWrapper";
 import JobDescription from "@/components/common/jobDescription";
 import BookMarkButton from "@/components/ui/bookMarkButton";
+import JobMatchSummary from "@/components/jobs/jobMatchSummary";
+import { notFound } from "next/navigation";
 import Tag from "@/components/jobs/tag";
 import { dateFormate } from "@/utils/dateFormate";
 import { fetcherSever } from "@/utils/fetcherSever";
@@ -41,7 +43,8 @@ const JobFact = ({
 const Page = async ({ params }: { params: Promise<{ jobId: string }> }) => {
     const { jobId } = await params;
     const jobResponse = await fetcherSever(`/job/get-job/${jobId}`);
-    const job = jobResponse?.data;
+    if (!jobResponse?.success || !jobResponse.data) notFound();
+    const job = jobResponse.data;
     const populatedCompany =
         job?.company &&
         typeof job.company === "object" &&
@@ -150,6 +153,9 @@ const Page = async ({ params }: { params: Promise<{ jobId: string }> }) => {
                                     </div>
                                 </div>
 
+                                {typeof job.matchPercent === "number" && (
+                                    <div className="mt-6"><JobMatchSummary match={job} /></div>
+                                )}
                                 {facts.length > 0 && (
                                     <div className="mt-7 grid gap-3 border-t border-slate-100 pt-6 sm:grid-cols-2 xl:grid-cols-4">
                                         {facts.map((fact) => (

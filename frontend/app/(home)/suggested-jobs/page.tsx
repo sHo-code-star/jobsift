@@ -23,7 +23,7 @@ const Page = async () => {
             <div className="mx-auto max-w-6xl space-y-6 pb-12 pt-16 sm:pt-20">
                 <WorkspacePageHeading
                     title="Suggested for you"
-                    description="Active roles ranked against your skills, experience, location, and preferences."
+                    description="Open jobs ranked by a rule-based score using your profile details."
                     icon={<Sparkles className="h-5 w-5" />}
                 />
 

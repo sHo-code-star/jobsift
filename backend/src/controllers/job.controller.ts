@@ -1,5 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { Types } from "mongoose";
+import { IUserDocument } from "../models/model-types/userTypes";
+import { MatchJob, scoreJob } from "../services/jobScore";
 import Company from "../models/company.model";
 import Job from "../models/job.model";
 import Notification from "../models/notification.model";
@@ -11,6 +13,19 @@ interface AuthenticatedRecruiter {
     _id: Types.ObjectId | string;
     role?: string;
     company?: Types.ObjectId | string;
+}
+
+async function jobResults(jobs: ReadonlyArray<{ toObject: () => object }>, request: Request) {
+    const account = request.user as IUserDocument | undefined;
+    const results = jobs.map((job) => job.toObject());
+    if (account?.role !== "candidate") return results;
+
+    // Populate separate copies for scoring so public response fields keep their existing format.
+    const scoringJobs = await Job.populate(results.map((job) => ({ ...job })), [
+        { path: "skillsRequired", select: "name" },
+        { path: "jobCategory", select: "name" },
+    ]) as unknown as MatchJob[];
+    return results.map((job, index) => ({ ...job, ...scoreJob(account, scoringJobs[index]) }));
 }
 
 export const createJobController = async (
@@ -155,7 +170,7 @@ export const getAllJobsController = async (
         res.status(200).json({
             success: true,
             message: "Jobs fetched successfully",
-            data: jobs,
+            data: await jobResults(jobs, req),
             pagination: {
                 total,
                 page,
@@ -193,7 +208,7 @@ export const getJobByIdController = async (
         res.status(200).json({
             success: true,
             message: "Job fetched successfully",
-            data: job,
+            data: (await jobResults([job], req))[0],
         });
     } catch (err) {
         next(err);
@@ -218,7 +233,7 @@ export const getFeaturedJobs = async (
         res.status(200).json({
             success: true,
             message: "Featured Jobs Fetch Successfully",
-            data: jobs,
+            data: await jobResults(jobs, req),
             pagination: {
                 total,
                 page,
@@ -558,12 +573,14 @@ export const getBookmarkedJobsController = async (
             return next(customError(404, "User not found"));
         }
 
-        const savedJobs = (user.savedJobs ?? []).map((item) => item.jobId).filter(Boolean);
+        const savedJobs = (user.savedJobs ?? []).flatMap(({ jobId }) =>
+            jobId ? [jobId as unknown as { toObject: () => object }] : []
+        );
 
         res.status(200).json({
             success: true,
             message: "Bookmarked jobs fetched successfully",
-            data: savedJobs,
+            data: await jobResults(savedJobs, req),
         });
     } catch (err) {
         next(err);
