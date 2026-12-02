@@ -4,7 +4,7 @@
     "description": "",
     "main": "/src/index.ts",
     "scripts": {
-        "dev": "ts-node-dev src/index.ts",
+        "dev": "ts-node-dev --files src/index.ts",
         "start": "node dist/index.js",
         "build": "tsc",
         "admin:promote": "ts-node src/promoteAdmin.ts",
