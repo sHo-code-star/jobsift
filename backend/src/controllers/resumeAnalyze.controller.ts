@@ -1,6 +1,7 @@
 import { RequestHandler } from "express";
 import crypto from "node:crypto";
 import pdfParse from "pdf-parse";
+import gemini, { getGeminiApiKey } from "../config/gemini";
 import { buildPrompt, buildResumeOnlyPrompt } from "../libs/gptAnalyzingPrompt";
 import redis from "../libs/redis";
 import customError from "../utils/customError";
@@ -77,10 +78,7 @@ export const analyzeReumeController: RequestHandler = async (
             mode === "resume-only"
                 ? buildResumeOnlyPrompt(resumeText)
                 : buildPrompt(resumeText, String(jd));
-        const geminiApiKey =
-            process.env.GEMINI_API_KEY ||
-            process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-        if (!geminiApiKey) {
+        if (!getGeminiApiKey()) {
             return next(
                 customError(
                     503,
@@ -89,40 +87,18 @@ export const analyzeReumeController: RequestHandler = async (
             );
         }
 
-        const aiResponse = await fetch(
-            "https://generativelanguage.googleapis.com/v1beta/interactions",
-            {
-                method: "POST",
-                headers: {
-                    "content-type": "application/json",
-                    "x-goog-api-key": geminiApiKey,
-                },
-                body: JSON.stringify({
-                    model: "gemini-3.8-flash",
-                    input: prompt,
-                    // Resumes contain personal information; don't persist the interaction.
-                    store: false,
-                }),
-            },
-        );
-        const interaction = await aiResponse.json();
-        if (!aiResponse.ok) {
+        let raw: string;
+        try {
+            raw = await gemini(prompt);
+        } catch (aiErr: any) {
             return next(
                 customError(
-                    aiResponse.status,
-                    interaction?.error?.message || "Gemini resume analysis failed",
+                    502,
+                    aiErr?.message || "Gemini resume analysis failed",
                 ),
             );
         }
-        const raw =
-            interaction?.output_text ??
-            interaction?.steps
-                ?.filter((step: any) => step.type === "model_output")
-                .flatMap((step: any) => step.content ?? [])
-                .filter((part: any) => part.type === "text")
-                .map((part: any) => part.text)
-                .join("");
-        if (typeof raw !== "string" || !raw.trim()) {
+        if (!raw.trim() || raw.trim() === "{}") {
             return next(
                 customError(
                     502,

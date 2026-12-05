@@ -1,5 +1,6 @@
-import { google } from "@ai-sdk/google";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { generateText } from "ai";
+import { GEMINI_MODEL, getGeminiApiKey } from "../config/gemini";
 import { NextFunction, Request, Response } from "express";
 import InterViewModel from "../models/interview.model";
 import Job from "../models/job.model";
@@ -40,9 +41,7 @@ export const generateInterview = async (
             return next(customError(404, "User Not found!!!"));
         }
 
-        const geminiApiKey =
-            process.env.GEMINI_API_KEY ||
-            process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+        const geminiApiKey = getGeminiApiKey();
         if (!geminiApiKey) {
             return next(
                 customError(
@@ -53,7 +52,9 @@ export const generateInterview = async (
         }
 
         const { text: generatedQuestions } = await generateText({
-            model: google("gemini-3.8-flash"),
+            model: createGoogleGenerativeAI({ apiKey: geminiApiKey })(
+                GEMINI_MODEL,
+            ),
             prompt: `prepare questions for a job interview.
         The job description is: ${jobdescription}.
         The job role is: ${role}.
