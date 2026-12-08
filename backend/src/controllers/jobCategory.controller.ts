@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import JobCategory from "../models/jobCategory.model";
 import customError from "../utils/customError";
+import { getPagination } from "../utils/pagination";
 
 export const createCategoryController = async (
     req: Request,
@@ -36,9 +37,7 @@ export const getAllCategoriesController = async (
     next: NextFunction
 ) => {
     try {
-        const page = parseInt(req.query.page as string) || 1;
-        const limit = parseInt(req.query.limit as string) || 9;
-        const skip = (page - 1) * limit;
+        const { page, limit, skip } = getPagination(req.query, 9);
 
         const categories = await JobCategory.find().skip(skip).limit(limit);
         const total = await JobCategory.countDocuments();

@@ -162,6 +162,7 @@ const Page = async ({
                                 currentPage={page}
                                 totalPages={totalPages}
                                 uri={`/category/${category}`}
+                                query={{ id }}
                             />
                         </div>
                     )}

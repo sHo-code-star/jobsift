@@ -10,6 +10,7 @@ import JobCategory from "../models/jobCategory.model";
 import User from "../models/user.model";
 import customError from "../utils/customError";
 import { jobReviewStatus, publishedJobFilter } from "../utils/jobVisibility";
+import { getPagination } from "../utils/pagination";
 
 // "fulltime", "Full-time" and "full time" are the same job type: compare
 // values without case or separators.
@@ -294,9 +295,7 @@ export const getAllJobsController = async (
     next: NextFunction
 ) => {
     try {
-        const page = parseInt(req.query.page as string) || 1;
-        const limit = parseInt(req.query.limit as string) || 10;
-        const skip = (page - 1) * limit;
+        const { page, limit, skip } = getPagination(req.query, 10);
 
         const filter: any = { ...publishedJobFilter };
 
@@ -382,9 +381,7 @@ export const getFeaturedJobs = async (
     next: NextFunction
 ) => {
     try {
-        const page = parseInt(req.query.page as string) || 1;
-        const limit = parseInt(req.query.limit as string) || 10;
-        const skip = (page - 1) * limit;
+        const { page, limit, skip } = getPagination(req.query, 10);
 
         const [jobs, total] = await Promise.all([
             Job.find({ ...publishedJobFilter, isFeatured: true }).select("-applicants").skip(skip).limit(limit),
@@ -426,9 +423,7 @@ export const getRecruiterJobsController = async (
             return next(customError(403, "Recruiter account required"));
         }
 
-        const page = parseInt(req.query.page as string) || 1;
-        const limit = parseInt(req.query.limit as string) || 10;
-        const skip = (page - 1) * limit;
+        const { page, limit, skip } = getPagination(req.query, 10);
 
         const filter: any = { recruiter: recruiterId };
         const status = req.query.status;

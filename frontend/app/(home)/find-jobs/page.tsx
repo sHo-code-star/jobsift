@@ -156,6 +156,7 @@ const Page = async ({
                                 currentPage={page}
                                 totalPages={totalPages}
                                 uri="/find-jobs"
+                                query={params}
                             />
                         </div>
                     )}
