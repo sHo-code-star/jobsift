@@ -8,7 +8,7 @@ import ResumeCardSkeleton from "@/lib/loaders/resumeLoader";
 import { ResumeDataTypes } from "@/state/store";
 import { fetcherClient } from "@/utils/fetcherClient";
 import { FileText, Loader2, Trash } from "lucide-react";
-import Image from "next/image";
+import ResumeThumbnail from "@/components/resume/resumeThumbnail";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -106,14 +106,10 @@ const Page = () => {
                                             {deleteLoader ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash className="h-4 w-4" />}
                                         </Button>
                                         <Link href={`/build-resume/${item._id}/edit`} className="block">
-                                            <div className="flex aspect-[4/5] items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-violet-50 to-slate-100 p-3">
-                                                <Image
-                                                    src="https://placehold.co/200x300/png?text=Resume&font=roboto"
-                                                    width={200}
-                                                    height={300}
-                                                    alt="Resume preview"
-                                                    className="h-full w-full rounded-md object-cover shadow-sm transition group-hover:scale-[1.02]"
-                                                />
+                                            <div className="overflow-hidden rounded-xl bg-gradient-to-br from-violet-50 to-slate-100 p-3">
+                                                <div className="transition group-hover:scale-[1.02]">
+                                                    <ResumeThumbnail resume={item as ResumeDataTypes} />
+                                                </div>
                                             </div>
                                             <p className="mt-3 truncate px-1 text-sm font-semibold text-slate-900">{item.resumeName || "Untitled resume"}</p>
                                             <p className="mt-1 px-1 text-xs text-slate-400">Open to continue editing</p>

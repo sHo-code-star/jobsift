@@ -22,14 +22,16 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
     </section>
 );
 
-const FirstTemplate: React.FC = () => {
+// Pass `data` to render a given resume (e.g. a thumbnail) instead of the one being edited.
+const FirstTemplate: React.FC<{ data?: ResumeDataTypes }> = ({ data }) => {
     const printRef = useRef<HTMLDivElement | null>(null);
     const setPrintRef = usePrintRef((state) => state.setPrintRef);
-    const resume = useResumeData<ResumeDataTypes>((state) => state);
+    const editingResume = useResumeData<ResumeDataTypes>((state) => state);
+    const resume = data ?? editingResume;
 
     useEffect(() => {
-        setPrintRef(printRef);
-    }, [setPrintRef]);
+        if (!data) setPrintRef(printRef);
+    }, [data, setPrintRef]);
 
     const name = resume.name || "Your name";
     const socialLinks = (resume.socials || []).filter((social) => social.link);
