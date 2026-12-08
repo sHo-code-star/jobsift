@@ -1,56 +1,34 @@
-import { NextFunction, Response } from "express";
 import redis from "../libs/redis";
 import EmailTemplates from "../services/email-template";
 import customError from "./customError";
 import generateOtp from "./generateOtp";
 
-export const checkOtpRestrictions = async (
-    email: string,
-    res: Response,
-    next: NextFunction
-) => {
+// Both helpers throw a 429 when a limit is hit, which stops the request: the
+// caller must not send an OTP after that.
+export const checkOtpRestrictions = async (email: string) => {
     if (await redis.get(`otp_lock:${email}`)) {
-        next(
-            customError(
-                429,
-                "You have reached the maximum number of OTP requests. Please try after 30 minutes."
-            )
+        throw customError(
+            429,
+            "You have reached the maximum number of OTP requests. Please try after 30 minutes."
         );
-        return;
     }
     if (await redis.get(`otp_spam_lock:${email}`)) {
-        next(
-            customError(429, "Too many OTP requests. Please try after 1 hour.")
-        );
-        return;
+        throw customError(429, "Too many OTP requests. Please try after 1 hour.");
     }
-
     if (await redis.get(`otp_cooldown:${email}`)) {
-        next(
-            customError(
-                429,
-                "Please wait for 1 minute before requesting a new OTP"
-            )
-        );
-        return;
+        throw customError(429, "Please wait for 1 minute before requesting a new OTP");
     }
 };
 
-export const trackOtpRequest = async (email: string, next: NextFunction) => {
-    const otpRequests = parseInt(
-        (await redis.get(`otp_requests:${email}`)) || "0"
-    );
+export const trackOtpRequest = async (email: string) => {
+    const otpRequests = parseInt((await redis.get(`otp_requests:${email}`)) || "0");
 
     if (otpRequests >= 3) {
         await redis.set(`otp_spam_lock:${email}`, "true", "EX", 3600);
-
-        next(
-            customError(
-                429,
-                "You have reached the maximum number of OTP requests. Please try after 1 hour."
-            )
+        throw customError(
+            429,
+            "You have reached the maximum number of OTP requests. Please try after 1 hour."
         );
-        return;
     }
 
     await redis.set(`otp_requests:${email}`, otpRequests + 1, "EX", 3600);

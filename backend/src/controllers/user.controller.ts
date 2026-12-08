@@ -83,8 +83,6 @@ export const createUser = async (
             companyId = company._id;
         }
 
-        // await checkOtpRestrictions(email, res, next);
-        // await trackOtpRequest(email, next);
         await sendOtp(email);
         // Create a new user
         const newUser = new User({
@@ -246,8 +244,8 @@ export const resendOtp = async (
             return;
         }
 
-        await checkOtpRestrictions(email, res, next);
-        await trackOtpRequest(email, next);
+        await checkOtpRestrictions(email);
+        await trackOtpRequest(email);
         await sendOtp(email);
 
         res.status(200).json({
@@ -304,17 +302,7 @@ export const forgotPassword = async (
             next(customError(404, "User not found with that email!"));
             return;
         }
-        await trackResetEmail(email, next);
-
-        if (await redis.get(`reset_lock${email}`)) {
-            next(
-                customError(
-                    429,
-                    "You have reached the maximum number of Reset requests. Please try after 1 hour."
-                )
-            );
-            return;
-        }
+        await trackResetEmail(email);
         const hexValue = crypto.randomUUID();
 
         await redis.set(`reset-password${email}`, hexValue, "EX", 300);
