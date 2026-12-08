@@ -45,6 +45,7 @@ export default async function proxy(req: NextRequest) {
         if (path === "/admin" && result.data.role !== "admin") return respond("/");
         if (path === "/recruiter-verification" && result.data.role !== "recruiter") return respond("/");
         if ((path === "/post-job" || path.startsWith("/edit-job/")) && result.data.role !== "recruiter") return respond("/");
+        if (/^\/profile\/[^/]+\/my-jobs(\/|$)/.test(path) && result.data.role !== "recruiter") return respond(`/profile/${result.data._id}`);
         if (path.startsWith("/apply/") && result.data.role !== "candidate") return respond("/find-jobs?page=1");
         if ((path === "/mock-interview" || path.startsWith("/mock-interview/")) && result.data.role !== "candidate") return respond("/");
         return respond();
