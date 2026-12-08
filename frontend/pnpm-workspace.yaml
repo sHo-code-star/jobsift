@@ -1,7 +1,11 @@
+packages:
+  - '.'
+
+# Keep these in sync with package.json for pnpm 9.
 overrides:
   '@types/react': 19.2.2
   '@types/react-dom': 19.2.2
 
-onlyBuiltDependencies:
-  - '@google/genai'
-  - protobufjs
+allowBuilds:
+  '@tailwindcss/oxide': set this to true or false
+  unrs-resolver: set this to true or false
