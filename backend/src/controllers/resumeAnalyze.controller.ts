@@ -93,7 +93,7 @@ export const analyzeReumeController: RequestHandler = async (
         } catch (aiErr: any) {
             return next(
                 customError(
-                    502,
+                    aiErr?.statusCode || 502,
                     aiErr?.message || "Gemini resume analysis failed",
                 ),
             );

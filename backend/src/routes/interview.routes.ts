@@ -1,12 +1,23 @@
 import { Router } from "express";
 import {
+    createInterviewFeedback,
+    deleteInterview,
     generateInterview,
-    interViewHealth,
+    getInterview,
+    listMyInterviews,
 } from "../controllers/interview.controller";
+import authecticationMiddleware from "../middlewares/authentication.middleware";
+import setAuthorization from "../middlewares/setAuthorization.middleware";
 
 const interViewRouter = Router();
 
-interViewRouter.get("/generate", interViewHealth);
+// Every mock interview route needs a signed-in, active account.
+interViewRouter.use(setAuthorization, authecticationMiddleware);
+
+interViewRouter.get("/", listMyInterviews);
 interViewRouter.post("/generate", generateInterview);
+interViewRouter.get("/:interviewId", getInterview);
+interViewRouter.post("/:interviewId/feedback", createInterviewFeedback);
+interViewRouter.delete("/:interviewId", deleteInterview);
 
 export default interViewRouter;

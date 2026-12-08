@@ -4,7 +4,7 @@ import { frontendCookie, refreshedCookieHeader } from "./lib/authCookies";
 
 const protectedRoutes = [
     "/build-resume", "/profile", "/post-job", "/edit-job", "/apply",
-    "/suggested-jobs", "/analyze-resume", "/complete-profile", "/admin", "/recruiter-verification",
+    "/suggested-jobs", "/analyze-resume", "/mock-interview", "/complete-profile", "/admin", "/recruiter-verification",
 ];
 
 export default async function proxy(req: NextRequest) {
@@ -46,6 +46,7 @@ export default async function proxy(req: NextRequest) {
         if (path === "/recruiter-verification" && result.data.role !== "recruiter") return respond("/");
         if ((path === "/post-job" || path.startsWith("/edit-job/")) && result.data.role !== "recruiter") return respond("/");
         if (path.startsWith("/apply/") && result.data.role !== "candidate") return respond("/find-jobs?page=1");
+        if ((path === "/mock-interview" || path.startsWith("/mock-interview/")) && result.data.role !== "candidate") return respond("/");
         return respond();
     } catch {
         // An API outage is not evidence that the user has logged out.
@@ -60,6 +61,6 @@ export const config = {
     matcher: [
         "/login", "/signup", "/build-resume/:path*", "/profile/:path*",
         "/post-job/:path*", "/edit-job/:path*", "/apply/:path*",
-        "/suggested-jobs/:path*", "/analyze-resume/:path*", "/complete-profile/:path*", "/admin", "/recruiter-verification",
+        "/suggested-jobs/:path*", "/analyze-resume/:path*", "/mock-interview/:path*", "/complete-profile/:path*", "/admin", "/recruiter-verification",
     ],
 };

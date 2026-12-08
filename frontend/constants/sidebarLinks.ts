@@ -5,6 +5,7 @@ import {
     FileChartLine,
     FileUser,
     LayoutDashboard,
+    Mic,
     NotepadText,
     MessagesSquare,
     Settings2,
@@ -26,6 +27,11 @@ export const sideabrLinksData = {
             name: "Analyze Resume",
             url: "/analyze-resume",
             icon: FileChartLine,
+        },
+        {
+            name: "Mock Interviews",
+            url: "/mock-interview",
+            icon: Mic,
         },
         {
             name: "My Jobs",

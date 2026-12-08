@@ -56,6 +56,8 @@ app.use(
     }),
 );
 
+// Mock interview transcripts can be longer than the default 100kb body limit.
+app.use("/interview", express.json({ limit: "1mb" }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());

@@ -1,6 +1,7 @@
 import ApplyJobButton from "@/components/common/applyJobButton";
 import ContainerWrapper from "@/components/common/containerWrapper";
 import JobDescription from "@/components/common/jobDescription";
+import PractiseInterviewButton from "@/components/interview/practiseInterviewButton";
 import BookMarkButton from "@/components/ui/bookMarkButton";
 import JobMatchSummary from "@/components/jobs/jobMatchSummary";
 import { notFound } from "next/navigation";
@@ -146,6 +147,7 @@ const Page = async ({ params }: { params: Promise<{ jobId: string }> }) => {
 
                                     <div className="flex shrink-0 items-center gap-2 sm:pt-1">
                                         <ApplyJobButton job={job} jobId={jobId} />
+                                        {!job?.url && <PractiseInterviewButton jobId={jobId} />}
                                         <BookMarkButton
                                             jobId={jobId}
                                             className="h-10 w-10 rounded-xl border-slate-200 bg-white p-0 text-slate-600 shadow-sm hover:border-violet-200 hover:bg-violet-50 hover:text-violet-800"
