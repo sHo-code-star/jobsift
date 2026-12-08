@@ -7,6 +7,7 @@ import Job from "../models/job.model";
 import { IUserDocument } from "../models/model-types/userTypes";
 import User from "../models/user.model";
 import Session from "../models/session.model";
+import { notifyUser } from "../services/notify";
 import customError from "../utils/customError";
 import { jobReviewStatus } from "../utils/jobVisibility";
 
@@ -247,11 +248,22 @@ router.patch("/jobs/:id", async (req, res) => {
     if (status === "rejected" && (typeof reason !== "string" || !reason.trim() || reason.length > 500)) {
         throw customError(400, "Enter a rejection reason of up to 500 characters");
     }
-    const result = await Job.updateOne({ _id: req.params.id, ...pendingJobs, ...(revision !== undefined ? revisionFilter(revision) : {}) }, {
+    const job = await Job.findOneAndUpdate({ _id: req.params.id, ...pendingJobs, ...(revision !== undefined ? revisionFilter(revision) : {}) }, {
         $set: { status, isPublished: status === "published", isDraft: false, rejectionReason: status === "rejected" ? reason.trim() : "" },
         $inc: { __v: 1 },
-    });
-    if (!result.matchedCount) throw customError(409, "This job has changed. Reopen it before reviewing");
+    }, { projection: { title: 1, recruiter: 1 } });
+    if (!job) throw customError(409, "This job has changed. Reopen it before reviewing");
+    if (job.recruiter) {
+        await notifyUser(req.io, {
+            recipient: job.recruiter,
+            sender: account(req)?._id,
+            type: "job",
+            message: status === "published"
+                ? `Your job "${job.title}" was approved and is now live.`
+                : `Your job "${job.title}" was not approved. Reason: ${reason.trim()}`,
+            link: `/profile/${job.recruiter}/my-jobs?page=1&status=${status}`,
+        });
+    }
     res.json({ success: true });
 });
 
@@ -284,6 +296,15 @@ router.patch("/users/:id/verification", async (req, res) => {
         { $set: { recruiterVerification: { status, reason: status === "rejected" ? reason.trim() : undefined } } }
     );
     if (!result.matchedCount) throw customError(409, "This recruiter is no longer awaiting verification");
+    await notifyUser(req.io, {
+        recipient: req.params.id,
+        sender: account(req)?._id,
+        type: "system",
+        message: status === "verified"
+            ? "Your recruiter account has been verified."
+            : `Your recruiter verification was not approved. Reason: ${reason.trim()}`,
+        link: "/recruiter-verification",
+    });
     res.json({ success: true });
 });
 

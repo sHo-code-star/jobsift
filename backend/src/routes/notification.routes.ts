@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
     getNotificationsController,
+    getSocketTokenController,
     markAllNotificationsReadController,
     markNotificationReadController,
 } from "../controllers/notification.controller";
@@ -13,6 +14,12 @@ notificationRouter.get(
     setAuthorization,
     authecticationMiddleware,
     getNotificationsController
+);
+notificationRouter.get(
+    "/socket-token",
+    setAuthorization,
+    authecticationMiddleware,
+    getSocketTokenController
 );
 notificationRouter.patch(
     "/read-all",

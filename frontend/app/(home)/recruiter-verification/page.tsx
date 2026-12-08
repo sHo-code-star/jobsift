@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { moderationRequest } from "@/lib/moderation";
+import { useLiveUpdates } from "@/context/socketContext";
 
 type Verification = { status: "unsubmitted" | "pending" | "verified" | "rejected"; reason?: string };
 
@@ -15,6 +16,12 @@ export default function RecruiterVerification() {
         void moderationRequest<{ data: Verification }>("/verification")
             .then(({ data }) => setVerification(data)).catch((err: Error) => setError(err.message));
     }, []);
+
+    // The admin's decision arrives as a live notification; show the new status straight away.
+    useLiveUpdates(["system"], () => {
+        void moderationRequest<{ data: Verification }>("/verification")
+            .then(({ data }) => setVerification(data)).catch(() => undefined);
+    });
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();

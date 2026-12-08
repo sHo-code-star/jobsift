@@ -1,4 +1,5 @@
 import CandidateApplicationCard from "@/components/jobs/candidateApplicationCard";
+import LiveRefresh from "@/components/common/liveRefresh";
 import WorkspacePageHeading from "@/components/common/workspacePageHeading";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,6 +22,7 @@ const Page = async () => {
 
     return (
         <div className="mx-auto w-full max-w-6xl space-y-6 pb-10">
+            <LiveRefresh types={["application", "interview"]} />
             <WorkspacePageHeading
                 title="Application tracker"
                 description="See where each application stands and follow updates from hiring teams."

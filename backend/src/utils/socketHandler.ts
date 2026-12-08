@@ -17,10 +17,35 @@ const getCookie = (header: string | undefined, name: string) => {
     }
 };
 
+// A separate secret, so a socket token can never be used as a login access token.
+export const socketTokenSecret = () =>
+    process.env.JWT_SECRET ? `${process.env.JWT_SECRET}:socket` : undefined;
+
+const allowedSocketRoles = ["candidate", "recruiter", "admin"];
+
+const acceptUser = async (socket: Socket, userId: string) => {
+    const user = await User.findById(userId).select("_id role isVerified isBlocked isDeleted");
+    requireActiveAccount(user);
+    if (!user || !allowedSocketRoles.includes(user.role ?? "")) throw new Error("Authentication required");
+    socket.data.userId = String(user._id);
+    socket.data.role = user.role;
+};
+
 const authenticateSocket = async (socket: Socket, next: (error?: Error) => void) => {
     try {
         const secret = process.env.JWT_SECRET;
         if (!secret) return next(new Error("Socket authentication is unavailable"));
+
+        // Direct WebSocket connections authenticate with a short-lived token from /notification/socket-token.
+        const handshakeToken = socket.handshake.auth?.token;
+        if (typeof handshakeToken === "string" && handshakeToken) {
+            const payload = jwt.verify(handshakeToken, socketTokenSecret()!) as { id?: string; purpose?: string };
+            if (payload.purpose !== "socket" || !payload.id) return next(new Error("Authentication required"));
+            await acceptUser(socket, payload.id);
+            return next();
+        }
+
+        // Same-origin connections (through the frontend proxy) still authenticate with cookies.
         const cookieHeader = socket.handshake.headers.cookie;
         const refreshToken = getCookie(cookieHeader, "refreshToken");
         if (!refreshToken) return next(new Error("Authentication required"));
@@ -39,11 +64,7 @@ const authenticateSocket = async (socket: Socket, next: (error?: Error) => void)
                 // The access token can expire while the authenticated refresh session remains active.
             }
         }
-        const user = await User.findById(userId).select("_id role isVerified isBlocked isDeleted");
-        requireActiveAccount(user);
-        if (!user || !["candidate", "recruiter"].includes(user.role ?? "")) return next(new Error("Authentication required"));
-        socket.data.userId = String(user._id);
-        socket.data.role = user.role;
+        await acceptUser(socket, userId);
         next();
     } catch {
         next(new Error("Authentication required"));

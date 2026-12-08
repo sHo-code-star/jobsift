@@ -1,148 +1,156 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import ProfileCompleteIndicator from "@/components/common/profileCompleteIndicator";
-import BasicInfo from "@/components/profile/basicInfo";
-import EducationInfo from "@/components/profile/educationInfo";
-import SocialInfo from "@/components/profile/socialInfo";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { FileText } from "lucide-react";
-import { fetcherClient } from "@/utils/fetcherClient";
-import RecruiterProfile from "@/components/profile/recruiterProfile";
-import { useAuthStore } from "@/state/store";
-import { use, useEffect, useState, type ComponentProps } from "react";
+import WorkspacePageHeading from "@/components/common/workspacePageHeading";
+import FeaturedJobCard from "@/components/jobs/featuredJobCard";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BriefcaseBusiness, Plus } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { fetcherClient } from "@/utils/fetcherClient";
+import { useLiveUpdates } from "@/context/socketContext";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 
-type ProfilePrps = {
-    params: Promise<{ profileId: string }>;
+type SearchParamsProps = {
+    page: string;
+    title?: string;
+    location?: string;
+    jobCategory?: string;
+    jobType?: string;
+    experienceLevel?: string;
 };
-type RecruiterData = ComponentProps<typeof RecruiterProfile>;
 
-const Page = ({ params }: ProfilePrps) => {
-    const { profileId } = use(params);
+const Page = () => {
+    const params = useParams();
     const router = useRouter();
-    const setAuth = useAuthStore((state) => state.setAuth);
-    const [profile, setProfile] = useState<{
-        id: string;
-        data: RecruiterData["user"];
-        company: RecruiterData["initialCompany"];
-        jobs: RecruiterData["jobs"];
-    } | null>(null);
-    const [error, setError] = useState("");
-    const [retry, setRetry] = useState(0);
+    const searchParams = useSearchParams();
+
+    const profileId = params?.profileId || "";
+    const currentPage = Math.max(1, Number.parseInt(searchParams.get("page") || "1", 10) || 1);
+    const tab = searchParams.get("status") || "published";
+    const navigate = (status: string, page: number) => {
+        const query = new URLSearchParams(searchParams.toString());
+        query.set("status", status);
+        query.set("page", String(page));
+        router.push(`/profile/${profileId}/my-jobs?${query}`);
+    };
+    const title = searchParams.get("title") || "";
+    const location = searchParams.get("location") || "";
+    const jobCategory = searchParams.get("jobCategory") || "";
+    const jobType = searchParams.get("jobType") || "";
+    const experienceLevel = searchParams.get("experienceLevel") || "";
+
+    const [jobList, setJobList] = useState<any[]>([]);
+    const [pagination, setPagination] = useState<any>(null);
+    const [loading, setLoading] = useState<boolean>(true);
+
+    const fetchJobs = useCallback(async () => {
+        setLoading(true);
+        try {
+            const queryParams = new URLSearchParams({
+                limit: "8",
+                page: String(currentPage),
+                status: tab,
+                ...(title ? { title } : {}),
+                ...(location ? { location } : {}),
+                ...(jobCategory ? { jobCategory } : {}),
+                ...(jobType ? { jobType } : {}),
+                ...(experienceLevel ? { experienceLevel } : {}),
+            }).toString();
+
+            const jobs = await fetcherClient(
+                `/job/recruiter/${profileId}?${queryParams}`
+            );
+
+            if (!jobs?.success) throw new Error(jobs?.message || "Could not load jobs");
+            setJobList(jobs.data);
+            setPagination(jobs?.pagination || null);
+        } catch (err) {
+            console.error("Failed to fetch jobs", err);
+            toast.error("Failed to fetch jobs");
+        } finally {
+            setLoading(false);
+        }
+    }, [
+        currentPage,
+        tab,
+        experienceLevel,
+        jobCategory,
+        jobType,
+        location,
+        profileId,
+        title,
+    ]);
+
+    // Job approved/rejected by an admin, or a new application: reload the list.
+    useLiveUpdates(["job", "application"], () => {
+        if (profileId) void fetchJobs();
+    });
 
     useEffect(() => {
-        let active = true;
-        const loadProfile = async () => {
-            setError("");
-            setProfile(null);
-            try {
-                // Backend cookies belong to the API domain, so use the browser's
-                // authenticated connection rather than a Next.js server fetch.
-                const validId = /^[a-f\d]{24}$/i.test(profileId);
-                const result = await fetcherClient(
-                    validId ? `/auth/me/${profileId}` : "/auth/check-auth"
-                );
-                if (!active) return;
-                if (!result?.success || !result.data?._id) {
-                    throw new Error(result?.message || "Couldn’t load your profile. Please sign in again or retry.");
-                }
-                const data = result.data;
-                setAuth(data);
-                if (!validId) {
-                    router.replace(`/profile/${data._id}`);
-                    return;
-                }
+        if (profileId) fetchJobs();
+    }, [
+        profileId,
+        currentPage,
+        title,
+        location,
+        jobCategory,
+        jobType,
+        experienceLevel,
+        fetchJobs,
+    ]);
 
-                let company: RecruiterData["initialCompany"] = null;
-                let jobs: RecruiterData["jobs"] = [];
-                if (data.role === "recruiter") {
-                    const companyId = typeof data.company === "string" ? data.company : data.company?._id;
-                    const [companyResult, jobsResult] = await Promise.all([
-                        companyId ? fetcherClient(`/company/get-company/${companyId}`) : Promise.resolve(undefined),
-                        fetcherClient(`/job/recruiter/${data._id}?page=1&limit=100`),
-                    ]);
-                    company = companyResult?.data ?? (typeof data.company === "object" ? data.company : null);
-                    jobs = Array.isArray(jobsResult?.data) ? jobsResult.data : [];
-                }
-                if (active) setProfile({ id: profileId, data, company, jobs });
-            } catch (error) {
-                if (active) setError(error instanceof Error ? error.message : "Couldn’t load your profile.");
-            }
-        };
-        void loadProfile();
-        return () => { active = false; };
-    }, [profileId, retry, router, setAuth]);
+    const handleDeleteJob = async (id: string) => {
+        setJobList((prev) => prev.filter((job) => job._id !== id));
+        toast.success("Job deleted successfully");
+    };
 
-    if (error) {
-        return (
-            <div role="alert" className="rounded-2xl border border-slate-200 bg-white p-6">
-                <h1 className="text-xl font-semibold">Couldn’t load your profile</h1>
-                <p className="mt-2 text-sm text-slate-600">{error}</p>
-                <div className="mt-4 flex gap-4 text-sm font-semibold text-violet-700">
-                    <button type="button" onClick={() => setRetry((value) => value + 1)}>Try again</button>
-                    <Link href="/login">Sign in</Link>
-                </div>
-            </div>
-        );
-    }
-
-    if (!profile || profile.id !== profileId) {
-        return <p role="status" className="p-6 text-sm text-slate-600">Loading your profile…</p>;
-    }
-
-    const { data } = profile;
-
-    if (data?.role === "recruiter") {
-        return (
-            <RecruiterProfile
-                user={data}
-                initialCompany={profile.company}
-                jobs={profile.jobs}
-            />
-        );
-    }
+    const statuses = [
+        { value: "published", label: "Published" },
+        { value: "draft", label: "Drafts" },
+        { value: "pending", label: "In review" },
+        { value: "rejected", label: "Rejected" },
+    ];
 
     return (
-        <div className="mx-auto w-full max-w-6xl space-y-6 pb-10">
-            <div>
-                <p className="text-sm font-medium text-violet-700">Your workspace</p>
-                <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">My profile</h1>
-                <p className="mt-2 text-sm text-slate-500">Showcase your experience and keep your professional details up to date.</p>
-            </div>
-            <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
-                <div className="space-y-5 lg:col-span-2">
-                    <BasicInfo data={data} />
-                    <Card className="overflow-hidden rounded-2xl border-slate-200 shadow-sm shadow-slate-900/[0.03]">
-                        <CardHeader className="flex grid-cols-[auto_1fr] items-center gap-3 px-6 pb-2">
-                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
-                                <FileText className="h-5 w-5" />
-                            </div>
-                            <div>
-                                <CardTitle className="text-base">About me</CardTitle>
-                                <p className="mt-1 text-sm text-slate-500">A short introduction for people viewing your profile.</p>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="px-6 pb-6 pt-3">
-                            {typeof data?.about === "string" && data.about.trim() ? (
-                                <div
-                                    className="prose prose-slate max-w-none text-sm leading-7 [&_a]:text-violet-700 [&_h1]:text-xl [&_h2]:text-lg [&_ul]:my-2"
-                                    dangerouslySetInnerHTML={{ __html: data.about }}
-                                />
-                            ) : (
-                                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-5 text-sm text-slate-500">
-                                    Add a short introduction to help people understand your background and goals.
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-                    <EducationInfo />
-                </div>
-                <aside className="space-y-5">
-                    <ProfileCompleteIndicator />
-                    <SocialInfo />
-                </aside>
-            </div>
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-10">
+            <WorkspacePageHeading
+                title="My job posts"
+                description="Manage published roles, drafts, and review decisions."
+                icon={<BriefcaseBusiness className="h-5 w-5" />}
+                action={(
+                    <Button asChild className="h-10 shrink-0 rounded-xl bg-violet-700 px-4 font-semibold hover:bg-violet-800">
+                        <Link href="/post-job"><Plus className="mr-2 h-4 w-4" />Post a job</Link>
+                    </Button>
+                )}
+            />
+            <Tabs value={tab} onValueChange={(value) => navigate(value, 1)} className="w-full">
+                <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 sm:w-fit">
+                    {statuses.map(({ value, label }) => (
+                        <TabsTrigger key={value} className="rounded-xl px-4 py-2" value={value}>{label}</TabsTrigger>
+                    ))}
+                </TabsList>
+                {statuses.map(({ value, label }) => {
+                    const jobs = jobList.filter((job) => job.status === value);
+                    return <TabsContent key={value} value={value}>
+                        <div className="grid grid-cols-1 gap-4 pt-4 xl:grid-cols-2">
+                            {loading ? <p>Loading jobs…</p> : jobs.length ? jobs.map((job) => (
+                                <FeaturedJobCard featuredJobs={job} key={job._id}
+                                    isRecuiter={true} onDelete={handleDeleteJob} />
+                            )) : <p className="rounded-2xl border border-dashed p-6">No {label.toLowerCase()} jobs on this page.</p>}
+                        </div>
+                    </TabsContent>;
+                })}
+            </Tabs>
+            {pagination?.totalPages > 1 && (
+                <nav aria-label="Job pages" className="flex items-center gap-3">
+                    <Button variant="outline" disabled={currentPage === 1} onClick={() => navigate(tab, currentPage - 1)}>Previous</Button>
+                    <span>Page {currentPage} of {pagination.totalPages}</span>
+                    <Button variant="outline" disabled={currentPage >= pagination.totalPages} onClick={() => navigate(tab, currentPage + 1)}>Next</Button>
+                </nav>
+            )}
         </div>
     );
 };

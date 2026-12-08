@@ -2,10 +2,10 @@ import { NextFunction, Request, Response } from "express";
 import { Types } from "mongoose";
 import { IUserDocument } from "../models/model-types/userTypes";
 import { flushApplicationUpdates } from "../services/applicationUpdates";
+import { notifyUser } from "../services/notify";
 import { MatchJob, scoreJob } from "../services/jobScore";
 import Company from "../models/company.model";
 import Job from "../models/job.model";
-import Notification from "../models/notification.model";
 import User from "../models/user.model";
 import customError from "../utils/customError";
 import { jobReviewStatus, publishedJobFilter } from "../utils/jobVisibility";
@@ -895,19 +895,13 @@ export const applyJobController = async (
             );
             throw saveError;
         }
-        try {
-            const notification = await Notification.create({
-                sender: authUser._id,
-                recipient: recruiter._id,
-                message: `New application received for "${job.title}"`,
-                type: "application",
-                link: `/profile/${recruiter._id}/my-jobs?page=1`,
-            });
-            await notification.populate("sender", "name profilePicture");
-            if (req.io) req.io.to(recruiter._id.toString()).emit("new_notification", { notification });
-        } catch (notificationError) {
-            console.error("Application submitted, but recruiter notification failed:", notificationError);
-        }
+        await notifyUser(req.io, {
+            sender: authUser._id,
+            recipient: recruiter._id,
+            message: `New application received for "${job.title}"`,
+            type: "application",
+            link: `/profile/${recruiter._id}/my-jobs?page=1`,
+        });
 
         res.status(200).json({
             success: true,
