@@ -18,6 +18,7 @@ export const navbarItems = [
                 id: 2,
                 name: "Post a Job",
                 href: "/post-job",
+                recruiterOnly: true,
             },
             {
                 id: 3,

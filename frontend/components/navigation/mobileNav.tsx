@@ -6,6 +6,7 @@ import { MenuIcon, X } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import LoginInButton from "../common/loginInButton";
+import { useAuthStore } from "@/state/store";
 import { Button } from "../ui/button";
 import {
     Drawer,
@@ -44,6 +45,7 @@ const MobileNav = () => {
 };
 
 function MobileNavContent() {
+    const isRecruiter = useAuthStore((state) => state.user?.role === "recruiter");
     return (
         <DrawerContent>
             <DrawerHeader>
@@ -61,7 +63,7 @@ function MobileNavContent() {
 
                                 {item.dropdownItems && (
                                     <ul className=" p-2 pl-4">
-                                        {item.dropdownItems?.map(
+                                        {item.dropdownItems?.filter((dropdownItem) => isRecruiter || !dropdownItem.recruiterOnly).map(
                                             (dropdownItem) => (
                                                 <NavigationMenuLink
                                                     key={dropdownItem.id}

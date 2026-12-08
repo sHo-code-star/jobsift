@@ -1,3 +1,5 @@
+"use client";
+
 import { navbarItems } from "@/constants/navbar";
 import Image from "next/image";
 import Link from "next/link";
@@ -13,11 +15,13 @@ import {
     NavigationMenuTrigger,
 } from "../ui/navigation-menu";
 import MobileNav from "./mobileNav";
+import { useAuthStore } from "@/state/store";
 
 const navLinkClass =
     "rounded-lg bg-transparent px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:!bg-violet-50 hover:!text-violet-800 focus:!bg-violet-50 focus:!text-violet-800 data-[state=open]:!bg-violet-100 data-[state=open]:!text-violet-900";
 
 export const Navbar = () => {
+    const isRecruiter = useAuthStore((state) => state.user?.role === "recruiter");
     return (
         <header className="fixed inset-x-0 top-0 z-50 border-b border-slate-200/70 bg-white/95 shadow-[0_4px_20px_rgba(31,28,61,0.05)] backdrop-blur-xl">
             <div className="container mx-auto flex h-[76px] items-center justify-between gap-4 px-5">
@@ -54,7 +58,7 @@ export const Navbar = () => {
                                         </NavigationMenuTrigger>
                                         <NavigationMenuContent className="w-[260px] min-w-[260px] rounded-2xl border-slate-200 bg-white p-2 text-slate-800 shadow-xl shadow-slate-900/10 group-data-[viewport=false]/navigation-menu:!bg-white group-data-[viewport=false]/navigation-menu:!text-slate-800 md:!w-[260px]">
                                             <ul className="space-y-1">
-                                                {item.dropdownItems.map((dropdownItem) => (
+                                                {item.dropdownItems.filter((dropdownItem) => isRecruiter || !dropdownItem.recruiterOnly).map((dropdownItem) => (
                                                     <li key={dropdownItem.id}>
                                                         <NavigationMenuLink asChild>
                                                             <Link
