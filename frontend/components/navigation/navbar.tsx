@@ -2,6 +2,7 @@ import { navbarItems } from "@/constants/navbar";
 import Image from "next/image";
 import Link from "next/link";
 import LoginInButton from "../common/loginInButton";
+import NotificationControl from "../common/NotificationControl";
 import PostJobButton from "../common/postJobButton";
 import {
     NavigationMenu,
@@ -81,6 +82,7 @@ export const Navbar = () => {
 
                 <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                     <PostJobButton />
+                    <NotificationControl />
                     <LoginInButton />
                     <MobileNav />
                 </div>

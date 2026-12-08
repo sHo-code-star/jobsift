@@ -16,7 +16,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
-import { useSidebar } from "../ui/sidebar";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 type Sender = string | { name?: string; profilePicture?: string } | null;
 type Notice = {
@@ -60,7 +60,8 @@ const relativeTime = (value?: string) => {
 };
 
 const NotificationControl = () => {
-    const { isMobile } = useSidebar();
+    // Works in the site header and the profile area (no sidebar needed).
+    const isMobile = useIsMobile();
     const { notifications, setNotifications } = useSocket();
     const { user } = useAuthStore((state) => state);
     const [updating, setUpdating] = useState(false);
@@ -100,6 +101,8 @@ const NotificationControl = () => {
         }
     };
 
+    if (!user) return null;
+
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -108,7 +111,7 @@ const NotificationControl = () => {
                     {unreadCount > 0 && <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-violet-700 px-1 text-[10px] font-bold leading-none text-white">{unreadCount > 9 ? "9+" : unreadCount}</span>}
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-[min(92vw,390px)] overflow-hidden rounded-2xl border-slate-200 bg-white p-0 shadow-xl shadow-slate-900/10" side={isMobile ? "bottom" : "bottom"} align="end" sideOffset={10}>
+            <DropdownMenuContent className="w-[min(92vw,390px)] overflow-hidden rounded-2xl border-slate-200 bg-white p-0 shadow-xl shadow-slate-900/10" side="bottom" align={isMobile ? "center" : "end"} sideOffset={10}>
                 <DropdownMenuLabel className="flex items-center justify-between gap-3 px-4 py-4 font-normal sm:px-5">
                     <div><div className="flex items-center gap-2"><h2 className="text-base font-bold text-slate-950">Notifications</h2>{unreadCount > 0 && <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700">{unreadCount} new</span>}</div><p className="mt-1 text-xs text-slate-500">Updates about your jobs and applications</p></div>
                     {unreadCount > 0 && <button type="button" disabled={updating} onClick={(event) => { event.preventDefault(); event.stopPropagation(); void markAllRead(); }} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-50 disabled:opacity-50"><CheckCheck className="h-3.5 w-3.5" /><span className="hidden sm:inline">Mark all read</span><span className="sm:hidden">Read all</span></button>}

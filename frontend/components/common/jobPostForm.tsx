@@ -4,6 +4,8 @@
 import { API_BASE_URL } from "@/lib/api";
 import { useAuthStore } from "@/state/store";
 import { formatData } from "@/utils/formateData";
+import { currencyOptions, currencySymbol, salaryCurrency, type SalaryCurrency } from "@/utils/salaryFormat";
+import CurrencyIcon from "./currencyIcon";
 import { BriefcaseBusiness, Building2, CalendarDays, CircleDollarSign, FileText, Loader2, MapPin, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
@@ -43,7 +45,8 @@ const JobPostForm: React.FC<JobPostFormProps> = ({
         employmentMode: "Remote",
         location: "",
         company: "",
-        salaryRange: { min: 0, max: 0 },
+        // New jobs default to Taka; recruiters can switch to dollars.
+        salaryRange: { min: 0, max: 0, currency: "BDT" as SalaryCurrency },
         experienceLevel: "entry",
         skills: [] as Option[],
         categories: [] as Option[],
@@ -61,7 +64,11 @@ const JobPostForm: React.FC<JobPostFormProps> = ({
                 employmentMode: jobData.employmentMode || "Remote",
                 location: jobData.location || "",
                 company: typeof jobData.company === "string" ? jobData.company : jobData.company?._id || "",
-                salaryRange: jobData.salaryRange || { min: 0, max: 0 },
+                salaryRange: {
+                    min: Number(jobData.salaryRange?.min) || 0,
+                    max: Number(jobData.salaryRange?.max) || 0,
+                    currency: salaryCurrency(jobData.salaryRange),
+                },
                 experienceLevel: jobData.experienceLevel || "lead",
                 skills: (jobData.skillsRequired || []).map((s: any) => ({
                     id: s._id,
@@ -287,11 +294,31 @@ const JobPostForm: React.FC<JobPostFormProps> = ({
                             />
 
                             <div className="w-full">
-                                <Label className="mb-2 block text-sm font-medium text-slate-800">Salary range <span className="font-normal text-slate-400">(optional)</span></Label>
+                                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                    <Label className="block text-sm font-medium text-slate-800">Salary range <span className="font-normal text-slate-400">(optional)</span></Label>
+                                    <div role="radiogroup" aria-label="Salary currency" className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
+                                        {currencyOptions.map((option) => {
+                                            const active = formValue.salaryRange.currency === option.value;
+                                            return (
+                                                <button
+                                                    key={option.value}
+                                                    type="button"
+                                                    role="radio"
+                                                    aria-checked={active}
+                                                    onClick={() => handleChange("salaryRange", { ...formValue.salaryRange, currency: option.value })}
+                                                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${active ? "bg-white text-violet-800 shadow-sm ring-1 ring-violet-200" : "text-slate-500 hover:text-slate-800"}`}
+                                                >
+                                                    <CurrencyIcon currency={option.value} className="h-3.5 w-3.5" />
+                                                    {option.label}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
                                 <div className="flex items-end gap-3">
                                     <CustomInput
                                         id="min"
-                                        label="Minimum"
+                                        label={`Minimum (${currencySymbol(formValue.salaryRange.currency)})`}
                                         placeholder="0"
                                         type="number"
                                         value={formValue.salaryRange.min ? String(formValue.salaryRange.min) : ""}
@@ -305,7 +332,7 @@ const JobPostForm: React.FC<JobPostFormProps> = ({
                                     />
                                     <CustomInput
                                         id="max"
-                                        label="Maximum"
+                                        label={`Maximum (${currencySymbol(formValue.salaryRange.currency)})`}
                                         placeholder="0"
                                         type="number"
                                         value={formValue.salaryRange.max ? String(formValue.salaryRange.max) : ""}

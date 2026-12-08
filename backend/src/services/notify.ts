@@ -1,5 +1,6 @@
 import { Server } from "socket.io";
 import Notification from "../models/notification.model";
+import User from "../models/user.model";
 
 export type NotificationType = "job" | "application" | "interview" | "system" | "message";
 
@@ -32,6 +33,24 @@ export async function notifyUser(
     } catch (error) {
         console.error("Notification could not be delivered:", error);
         return null;
+    }
+}
+
+/** Notify every active admin, e.g. when something new is waiting for review. */
+export async function notifyAdmins(
+    io: Server | undefined,
+    input: Omit<Parameters<typeof notifyUser>[1], "recipient">,
+) {
+    try {
+        const admins = await User.find({
+            role: "admin",
+            isVerified: true,
+            isBlocked: { $ne: true },
+            isDeleted: { $ne: true },
+        }).select("_id").lean();
+        await Promise.all(admins.map((admin) => notifyUser(io, { ...input, recipient: admin._id })));
+    } catch (error) {
+        console.error("Admin notification could not be delivered:", error);
     }
 }
 

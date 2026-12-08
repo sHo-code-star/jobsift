@@ -44,6 +44,8 @@ const jobSchema = new Schema(
         salaryRange: {
             min: { type: Number },
             max: { type: Number },
+            // BDT (Taka) or USD. Jobs saved before this field existed are shown as USD.
+            currency: { type: String, enum: ["BDT", "USD"] },
         },
         experienceLevel: {
             type: String,

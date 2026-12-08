@@ -172,7 +172,8 @@ const getAndCreateJobs = async (allJobs: any[]) => {
                 Math.random() * (150000 - (minSalary + 10000)) +
                     (minSalary + 10000),
             );
-            const salaryRange = { min: minSalary, max: maxSalary };
+            // Imported listings are foreign remote jobs priced in US dollars.
+            const salaryRange = { min: minSalary, max: maxSalary, currency: "USD" };
 
             const experienceLevel =
                 levels[Math.floor(Math.random() * levels.length)];

@@ -1,5 +1,4 @@
 import { cn } from "@/lib/utils";
-import { formateCapitalized } from "@/utils/formateCapitalized";
 import { Input } from "../ui/input";
 import {
     Select,
@@ -45,7 +44,7 @@ const IconInput = ({
                                         key={selectItem.value}
                                         value={selectItem.value}
                                     >
-                                        {formateCapitalized(selectItem.label)}
+                                        {selectItem.label}
                                     </SelectItem>
                                 )
                             )}

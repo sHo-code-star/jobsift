@@ -6,6 +6,7 @@ import {
     LayoutDashboard, ListFilter, Loader2, RefreshCw, Search, ShieldCheck, Star, Trash2, UsersRound, X,
 } from "lucide-react";
 import { moderationRequest } from "@/lib/moderation";
+import { useLiveUpdates } from "@/context/socketContext";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -373,6 +374,8 @@ export default function AdminDashboard() {
     const result = useModerationData<{ data: Summary }>("/dashboard", revision);
     const summary = result?.data?.data;
     const refresh = () => setRevision((value) => value + 1);
+    // New job submitted or verification requested: reload counts and lists without a page reload.
+    useLiveUpdates(["job", "system"], refresh);
     const go = (next: Tab, status: JobState = "pending") => {
         if (next === "jobs") setJobFilter(status);
         setTab(next);

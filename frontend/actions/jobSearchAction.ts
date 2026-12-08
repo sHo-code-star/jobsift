@@ -4,11 +4,16 @@ import { redirect } from "next/navigation";
 export const jobSearchAction = async (formData: FormData) => {
     "use server";
 
-    const title = formData.get("title") || undefined;
-    const location = formData.get("location") || undefined;
-    const jobCategory = formData.get("jobCategory") || undefined;
-    const jobtype = formData.get("jobType") || undefined;
-    const experienceLevel = formData.get("experienceLevel") || undefined;
+    // "any" is the dropdowns' clear option: no filter.
+    const field = (name: string) => {
+        const value = formData.get(name);
+        return value && value !== "any" ? value : undefined;
+    };
+    const title = field("title");
+    const location = field("location");
+    const jobCategory = field("jobCategory");
+    const jobtype = field("jobType");
+    const experienceLevel = field("experienceLevel");
 
     const params = new URLSearchParams({ page: "1" });
     if (title) params.append("title", String(title).toLowerCase());

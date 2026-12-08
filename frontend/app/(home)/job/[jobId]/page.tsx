@@ -8,13 +8,13 @@ import { notFound } from "next/navigation";
 import Tag from "@/components/jobs/tag";
 import { dateFormate } from "@/utils/dateFormate";
 import { fetcherSever } from "@/utils/fetcherSever";
-import { salaryFormat } from "@/utils/salaryFormat";
+import { hasSalary as hasSalaryRange, salaryFormat } from "@/utils/salaryFormat";
+import CurrencyIcon from "@/components/common/currencyIcon";
 import {
     ArrowLeft,
     BriefcaseBusiness,
     Building2,
     CalendarDays,
-    CircleDollarSign,
     MapPin,
 } from "lucide-react";
 import Link from "next/link";
@@ -60,8 +60,10 @@ const Page = async ({ params }: { params: Promise<{ jobId: string }> }) => {
     const company = populatedCompany ?? companyResponse?.data ?? {};
 
     const salary = salaryFormat(job?.salaryRange);
-    const hasSalary =
-        job?.salaryRange?.min != null && job?.salaryRange?.max != null;
+    const hasSalary = hasSalaryRange(job?.salaryRange);
+    const SalaryIcon = ({ className }: { className?: string }) => (
+        <CurrencyIcon currency={salary.currency} className={className} />
+    );
     const isExpired =
         !job?.isActive ||
         Boolean(job?.deadline && new Date(job.deadline) <= new Date());
@@ -86,9 +88,9 @@ const Page = async ({ params }: { params: Promise<{ jobId: string }> }) => {
             : null,
         hasSalary
             ? {
-                  icon: CircleDollarSign,
+                  icon: SalaryIcon,
                   label: "Salary range",
-                  value: `${salary.min} – ${salary.max}`,
+                  value: salary.text,
               }
             : null,
     ].filter((fact): fact is NonNullable<typeof fact> => fact !== null);

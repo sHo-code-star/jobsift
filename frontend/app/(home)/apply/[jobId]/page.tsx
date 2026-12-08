@@ -2,7 +2,9 @@ import Link from "next/link";
 import ContainerWrapper from "@/components/common/containerWrapper";
 import ApplyJobForm from "@/components/jobs/applyJobForm";
 import { fetcherSever } from "@/utils/fetcherSever";
-import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, Building2, CalendarDays, CheckCircle2, CircleDollarSign, MapPin, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BriefcaseBusiness, Building2, CalendarDays, CheckCircle2, MapPin, ShieldCheck } from "lucide-react";
+import CurrencyIcon from "@/components/common/currencyIcon";
+import { hasSalary, salaryFormat } from "@/utils/salaryFormat";
 
 const Page = async ({ params }: { params: Promise<{ jobId: string }> }) => {
     const { jobId } = await params;
@@ -30,12 +32,14 @@ const Page = async ({ params }: { params: Promise<{ jobId: string }> }) => {
         );
     }
 
+    const salary = salaryFormat(job.salaryRange);
+    const SalaryIcon = ({ className }: { className?: string }) => <CurrencyIcon currency={salary.currency} className={className} />;
     const facts = [
         job.location ? { icon: MapPin, label: "Location", value: job.location } : null,
         job.jobType ? { icon: BriefcaseBusiness, label: "Employment", value: job.jobType } : null,
         job.experienceLevel ? { icon: CheckCircle2, label: "Experience", value: job.experienceLevel } : null,
-        job.salaryRange?.min != null || job.salaryRange?.max != null
-            ? { icon: CircleDollarSign, label: "Salary", value: [job.salaryRange?.min, job.salaryRange?.max].filter((value: unknown) => value != null).join(" – ") }
+        hasSalary(job.salaryRange)
+            ? { icon: SalaryIcon, label: "Salary", value: salary.text }
             : null,
     ].filter((fact): fact is NonNullable<typeof fact> => fact !== null);
 

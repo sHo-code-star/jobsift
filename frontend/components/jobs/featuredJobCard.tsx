@@ -5,11 +5,11 @@ import { API_BASE_URL } from "@/lib/api";
 import { useAuthStore } from "@/state/store";
 import { dateFormate } from "@/utils/dateFormate";
 import { formateCapitalized } from "@/utils/formateCapitalized";
-import { salaryFormat } from "@/utils/salaryFormat";
+import { hasSalary as hasSalaryRange, salaryFormat } from "@/utils/salaryFormat";
+import CurrencyIcon from "../common/currencyIcon";
 import {
     BriefcaseBusiness,
     CheckCircle2,
-    CircleDollarSign,
     Clock3,
     MapPin,
     Pen,
@@ -48,9 +48,7 @@ const FeaturedJobCard = ({
             featuredJobs?.deadline &&
                 new Date(featuredJobs.deadline) <= new Date()
         );
-    const hasSalary =
-        featuredJobs?.salaryRange?.min != null &&
-        featuredJobs?.salaryRange?.max != null;
+    const hasSalary = hasSalaryRange(featuredJobs?.salaryRange);
 
     const handleDelete = async () => {
         if (!confirm("Are you sure you want to delete this job?")) return;
@@ -180,8 +178,8 @@ const FeaturedJobCard = ({
                             )}
                             {hasSalary && (
                                 <li className="flex items-center gap-2 font-semibold text-slate-700">
-                                    <CircleDollarSign className="h-4 w-4 shrink-0 text-violet-600" />
-                                    {salary.min} – {salary.max}
+                                    <CurrencyIcon currency={salary.currency} className="h-4 w-4 shrink-0 text-violet-600" />
+                                    {salary.text}
                                 </li>
                             )}
                         </ul>

@@ -2,13 +2,95 @@ import { NextFunction, Request, Response } from "express";
 import { Types } from "mongoose";
 import { IUserDocument } from "../models/model-types/userTypes";
 import { flushApplicationUpdates } from "../services/applicationUpdates";
-import { notifyUser } from "../services/notify";
+import { notifyAdmins, notifyUser } from "../services/notify";
 import { MatchJob, scoreJob } from "../services/jobScore";
 import Company from "../models/company.model";
 import Job from "../models/job.model";
+import JobCategory from "../models/jobCategory.model";
 import User from "../models/user.model";
 import customError from "../utils/customError";
 import { jobReviewStatus, publishedJobFilter } from "../utils/jobVisibility";
+
+// "fulltime", "Full-time" and "full time" are the same job type: compare
+// values without case or separators.
+const spellingKey = (value: string) => value.toLowerCase().replace(/[\s_-]+/g, "");
+
+const looseMatch = (value: unknown) => {
+    const letters = [...spellingKey(String(value))].map((ch) =>
+        ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    );
+    return { $regex: `^${letters.join("[\\s_-]*")}$`, $options: "i" };
+};
+
+// Merge counts of different spellings, keeping the hyphenated one as the value.
+const mergeSpellings = (rows: { _id: unknown; count: number }[]) => {
+    const merged = new Map<string, { value: string; count: number }>();
+    for (const row of rows) {
+        const value = String(row._id).trim().toLowerCase();
+        const key = spellingKey(value);
+        const entry = merged.get(key);
+        if (!entry) merged.set(key, { value, count: row.count });
+        else {
+            entry.count += row.count;
+            if (value.includes("-") && !entry.value.includes("-")) entry.value = value;
+        }
+    }
+    return [...merged.values()].sort((a, b) => b.count - a.count);
+};
+
+// Options for the search dropdowns: only the job types, experience levels and
+// categories that published jobs actually use, each with a job count.
+export const getJobFilterOptions = async (
+    _req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    try {
+        const countBy = (field: string) =>
+            Job.aggregate<{ _id: unknown; count: number }>([
+                { $match: publishedJobFilter },
+                { $unwind: `$${field}` },
+                { $match: { [field]: { $nin: [null, ""] } } },
+                { $group: { _id: `$${field}`, count: { $sum: 1 } } },
+                { $sort: { count: -1, _id: 1 } },
+            ]);
+
+        const [rawJobTypes, experienceLevels, categoryCounts] = await Promise.all([
+            countBy("jobType"),
+            countBy("experienceLevel"),
+            countBy("jobCategory"),
+        ]);
+
+        const categories = await JobCategory.find({
+            _id: { $in: categoryCounts.map((c) => c._id) },
+        })
+            .select("name")
+            .lean();
+        const categoryNames = new Map(
+            categories.map((c) => [String(c._id), String(c.name ?? "")])
+        );
+
+        res.status(200).json({
+            success: true,
+            data: {
+                jobTypes: mergeSpellings(rawJobTypes),
+                experienceLevels: experienceLevels.map((l) => ({
+                    value: String(l._id),
+                    count: l.count,
+                })),
+                categories: categoryCounts
+                    .filter((c) => categoryNames.get(String(c._id)))
+                    .map((c) => ({
+                        value: String(c._id),
+                        label: categoryNames.get(String(c._id)),
+                        count: c.count,
+                    })),
+            },
+        });
+    } catch (error) {
+        next(error);
+    }
+};
 
 interface AuthenticatedRecruiter {
     _id: Types.ObjectId | string;
@@ -160,6 +242,10 @@ export const createJobController = async (
         if (!Number.isFinite(minSalary) || !Number.isFinite(maxSalary) || minSalary < 0 || maxSalary < 0 || (minSalary > 0 && maxSalary > 0 && minSalary > maxSalary)) {
             return next(customError(400, "Enter a valid salary range"));
         }
+        const salaryCurrency = salaryRange?.currency ?? "BDT";
+        if (!["BDT", "USD"].includes(salaryCurrency)) {
+            return next(customError(400, "Choose Taka (BDT) or Dollar (USD) for the salary"));
+        }
 
         const newJob = new Job({
             title: jobTitle,
@@ -167,7 +253,7 @@ export const createJobController = async (
             jobType: jobType || "full-time",
             employmentMode: employmentMode || "Remote",
             location: typeof location === "string" ? location.trim() : "",
-            salaryRange: { min: minSalary, max: maxSalary },
+            salaryRange: { min: minSalary, max: maxSalary, currency: salaryCurrency },
             experienceLevel: experienceLevel || "entry",
             recruiter: authUser._id,
             company: company || undefined,
@@ -183,6 +269,14 @@ export const createJobController = async (
         });
 
         await newJob.save();
+        if (!draft) {
+            await notifyAdmins(req.io, {
+                sender: authUser._id,
+                type: "job",
+                message: `New job "${jobTitle}" is waiting for review.`,
+                link: "/admin",
+            });
+        }
 
         res.status(201).json({
             success: true,
@@ -222,7 +316,7 @@ export const getAllJobsController = async (
         }
 
         if (req.query.jobType) {
-            filter.jobType = req.query.jobType;
+            filter.jobType = looseMatch(req.query.jobType);
         }
 
         if (req.query.experienceLevel) {
@@ -360,7 +454,7 @@ export const getRecruiterJobsController = async (
             filter.jobCategory = req.query.jobCategory;
         }
         if (req.query.jobType) {
-            filter.jobType = req.query.jobType;
+            filter.jobType = looseMatch(req.query.jobType);
         }
         if (req.query.experienceLevel) {
             filter.experienceLevel = req.query.experienceLevel;
@@ -485,6 +579,11 @@ export const updateJobController = async (
             if (!Number.isFinite(min) || !Number.isFinite(max) || min < 0 || max < 0 || (min > 0 && max > 0 && min > max)) {
                 return next(customError(400, "Enter a valid salary range"));
             }
+            const currency = updates.salaryRange.currency ?? (existingJob.salaryRange as { currency?: string } | undefined)?.currency ?? "BDT";
+            if (!["BDT", "USD"].includes(currency)) {
+                return next(customError(400, "Choose Taka (BDT) or Dollar (USD) for the salary"));
+            }
+            updates.salaryRange = { min, max, currency };
         }
         Object.assign(existingJob, updates, {
             status: nextIsDraft ? "draft" : "pending",
@@ -499,6 +598,14 @@ export const updateJobController = async (
                 return next(customError(409, "This job changed. Reload it before editing."));
             }
             throw error;
+        }
+        if (!nextIsDraft) {
+            await notifyAdmins(req.io, {
+                sender: existingJob.recruiter ?? undefined,
+                type: "job",
+                message: `Job "${existingJob.title}" was updated and is waiting for review.`,
+                link: "/admin",
+            });
         }
 
         res.status(200).json({

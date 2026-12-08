@@ -9,8 +9,10 @@ import {
     SelectValue,
 } from "../ui/select";
 
+export type SelectOption = string | { value: string; label: string };
+
 interface selectProps extends React.ComponentProps<"select"> {
-    options?: string[];
+    options?: SelectOption[];
     placeholder?: string;
     className?: string;
     label?: string;
@@ -53,11 +55,17 @@ const CustomSelect = (props: selectProps) => {
                     <SelectValue placeholder={placeholder} />
                 </SelectTrigger>
                 <SelectContent>
-                    {options?.map((option, i) => (
-                        <SelectItem key={i} value={option}>
-                            {option}
-                        </SelectItem>
-                    ))}
+                    {options?.map((option, i) => {
+                        const { value, label } =
+                            typeof option === "string"
+                                ? { value: option, label: option }
+                                : option;
+                        return (
+                            <SelectItem key={i} value={value}>
+                                {label}
+                            </SelectItem>
+                        );
+                    })}
                 </SelectContent>
             </Select>
         </div>

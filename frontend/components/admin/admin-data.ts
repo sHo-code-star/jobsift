@@ -12,7 +12,7 @@ export type Job = {
     employmentMode?: string; experienceLevel?: string; deadline?: string; createdAt?: string;
     company?: { name: string }; recruiter?: { name?: string; email: string };
     skillsRequired?: { name: string }[]; jobCategory?: { name: string }[];
-    salaryRange?: { min?: number; max?: number }; rejectionReason?: string; isFeatured?: boolean;
+    salaryRange?: { min?: number; max?: number; currency?: "BDT" | "USD" }; rejectionReason?: string; isFeatured?: boolean;
 };
 export type Account = {
     _id: string; name?: string; email: string; role: "admin" | "candidate" | "recruiter";

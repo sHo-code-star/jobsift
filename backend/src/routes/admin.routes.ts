@@ -7,7 +7,7 @@ import Job from "../models/job.model";
 import { IUserDocument } from "../models/model-types/userTypes";
 import User from "../models/user.model";
 import Session from "../models/session.model";
-import { notifyUser } from "../services/notify";
+import { notifyAdmins, notifyUser } from "../services/notify";
 import customError from "../utils/customError";
 import { jobReviewStatus } from "../utils/jobVisibility";
 
@@ -43,6 +43,12 @@ router.put("/verification", async (req, res) => {
         $set: { recruiterVerification: { status: "pending", businessDocument, businessReference: businessReference.trim(), nid: nid.trim() } },
     });
     if (!result.matchedCount) throw customError(409, "Verification is already pending or approved");
+    await notifyAdmins(req.io, {
+        sender: recruiter._id,
+        type: "system",
+        message: `${recruiter.name || recruiter.email} submitted recruiter verification for review.`,
+        link: "/admin",
+    });
     res.json({ data: { status: "pending" } });
 });
 
