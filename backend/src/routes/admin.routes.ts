@@ -154,13 +154,14 @@ router.get("/jobs", async (req, res) => {
     const page = getPage(req.query.page);
     const { status = "pending" } = req.query;
     const statusFilter = status === "pending" ? pendingJobs : status === "draft" ? draftJobs
+        : status === "featured" ? { status: "published", isFeatured: true }
         : status === "published" || status === "rejected" ? { status } : {};
     const pattern = searchPattern(req.query.search);
     const filter = pattern
         ? { $and: [statusFilter, { $or: [{ title: pattern }, { location: pattern }] }] }
         : statusFilter;
     const findJobs = (requestedPage: number) => Job.find(filter)
-        .select("title location jobType deadline status isDraft jobId company recruiter createdAt")
+        .select("title location jobType deadline status isDraft isFeatured jobId company recruiter createdAt")
         .populate("company", "name").populate("recruiter", "name email")
         .sort({ createdAt: -1, _id: -1 }).skip((requestedPage - 1) * pageSize).limit(pageSize).lean();
     let [jobs, total] = await Promise.all([findJobs(page), Job.countDocuments(filter)]);
@@ -265,6 +266,84 @@ router.patch("/jobs/:id", async (req, res) => {
         });
     }
     res.json({ success: true });
+});
+
+// Feature or unfeature a published job; featured jobs appear in the home page's featured section.
+router.patch("/jobs/:id/featured", async (req, res) => {
+    if (!Types.ObjectId.isValid(req.params.id) || typeof req.body?.isFeatured !== "boolean") {
+        throw customError(400, "A valid job and featured choice are required");
+    }
+    const { isFeatured } = req.body;
+    const job = await Job.findOneAndUpdate(
+        // Only published jobs can be featured; unfeaturing is always allowed.
+        { _id: req.params.id, ...(isFeatured ? { status: "published", isPublished: true } : {}) },
+        { $set: { isFeatured } },
+        { projection: { title: 1, recruiter: 1, isFeatured: 1 } },
+    );
+    if (!job) throw customError(409, "Only published jobs can be featured");
+    if (isFeatured && !job.isFeatured && job.recruiter) {
+        await notifyUser(req.io, {
+            recipient: job.recruiter,
+            sender: account(req)?._id,
+            type: "job",
+            message: `Your job "${job.title}" is now featured on the JobSift home page.`,
+            link: `/job/${job._id}`,
+        });
+    }
+    res.json({ success: true, data: { isFeatured } });
+});
+
+// Approve, reject or delete many jobs at once from the admin job list.
+router.post("/jobs/bulk", async (req, res) => {
+    const { ids, action, reason } = req.body ?? {};
+    if (!Array.isArray(ids) || ids.length === 0 || ids.length > 100 ||
+        !ids.every((id) => typeof id === "string" && Types.ObjectId.isValid(id))) {
+        throw customError(400, "Select between 1 and 100 jobs");
+    }
+    if (!["approve", "reject", "delete"].includes(action)) throw customError(400, "Choose approve, reject or delete");
+    if (action === "reject" && (typeof reason !== "string" || !reason.trim() || reason.length > 500)) {
+        throw customError(400, "Enter a rejection reason of up to 500 characters");
+    }
+    const uniqueIds = [...new Set(ids as string[])];
+    const admin = account(req)?._id;
+
+    if (action === "delete") {
+        const jobs = await Job.find({ _id: { $in: uniqueIds } }).select("title recruiter jobId").lean();
+        // Like the recruiter delete: keep jobs whose candidate updates are still being delivered.
+        const deleted = await Job.deleteMany({ _id: { $in: uniqueIds }, "applicationUpdates.0": { $exists: false } });
+        const remaining = new Set(
+            (await Job.find({ _id: { $in: uniqueIds } }).select("_id").lean()).map((job) => String(job._id)),
+        );
+        await Promise.all(jobs
+            .filter((job) => !remaining.has(String(job._id)) && job.recruiter)
+            .map((job) => notifyUser(req.io, {
+                recipient: job.recruiter!,
+                sender: admin,
+                type: "job",
+                message: `Your job "${job.title}" was removed by an admin.`,
+                link: `/profile/${job.recruiter}/my-jobs?page=1`,
+            })));
+        res.json({ success: true, data: { updated: deleted.deletedCount, skipped: uniqueIds.length - deleted.deletedCount } });
+        return;
+    }
+
+    const status = action === "approve" ? "published" : "rejected";
+    // Only jobs still waiting for review change; the rest are reported as skipped.
+    const jobs = await Job.find({ _id: { $in: uniqueIds }, ...pendingJobs }).select("_id title recruiter").lean();
+    const result = await Job.updateMany({ _id: { $in: jobs.map((job) => job._id) }, ...pendingJobs }, {
+        $set: { status, isPublished: status === "published", isDraft: false, rejectionReason: status === "rejected" ? reason.trim() : "" },
+        $inc: { __v: 1 },
+    });
+    await Promise.all(jobs.filter((job) => job.recruiter).map((job) => notifyUser(req.io, {
+        recipient: job.recruiter!,
+        sender: admin,
+        type: "job",
+        message: status === "published"
+            ? `Your job "${job.title}" was approved and is now live.`
+            : `Your job "${job.title}" was not approved. Reason: ${reason.trim()}`,
+        link: `/profile/${job.recruiter}/my-jobs?page=1&status=${status}`,
+    })));
+    res.json({ success: true, data: { updated: result.modifiedCount, skipped: uniqueIds.length - result.modifiedCount } });
 });
 
 router.patch("/users/:id/block", async (req, res) => {

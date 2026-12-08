@@ -2,9 +2,10 @@
 
 import { useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import {
-    ArrowRight, BriefcaseBusiness, ChevronLeft, ChevronRight, ClipboardList, Clock3,
-    LayoutDashboard, ListFilter, RefreshCw, Search, ShieldCheck, UsersRound,
+    ArrowRight, BriefcaseBusiness, Check, ChevronLeft, ChevronRight, ClipboardList, Clock3,
+    LayoutDashboard, ListFilter, Loader2, RefreshCw, Search, ShieldCheck, Star, Trash2, UsersRound, X,
 } from "lucide-react";
+import { moderationRequest } from "@/lib/moderation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -112,7 +113,7 @@ function Pipeline({ summary, browse }: { summary?: Summary; browse: (status: Job
 const directoryOptions = {
     jobs: {
         title: "Job listings", search: "Search job title or location", filter: "Job status",
-        options: [["pending", "Pending review"], ["all", "All statuses"], ["draft", "Draft"], ["published", "Published"], ["rejected", "Rejected"]],
+        options: [["pending", "Pending review"], ["all", "All statuses"], ["draft", "Draft"], ["published", "Published"], ["featured", "Featured"], ["rejected", "Rejected"]],
     },
     users: {
         title: "User directory", search: "Search name or email", filter: "User role",
@@ -156,30 +157,49 @@ function DirectoryFilters({ kind, value, onSearch, onFilter, access, onAccess }:
     </div>;
 }
 
-function ResultRow({ primary, secondary, status, note, action, onOpen }: {
+const checkboxClass = "size-4 shrink-0 cursor-pointer rounded border-slate-300 accent-violet-700";
+
+function FeatureButton({ featured, busy, title, onToggle }: { featured: boolean; busy: boolean; title: string; onToggle: () => void }) {
+    return <Button type="button" variant="ghost" size="icon" disabled={busy} onClick={onToggle}
+        aria-pressed={featured} aria-label={featured ? `Remove ${title} from featured jobs` : `Feature ${title}`}
+        title={featured ? "Featured — click to remove" : "Make featured"}
+        className={cn("size-8 rounded-lg", featured ? "text-amber-500 hover:bg-amber-50 hover:text-amber-600" : "text-slate-400 hover:bg-amber-50 hover:text-amber-500")}>
+        {busy ? <Loader2 className="size-4 animate-spin" /> : <Star className={cn("size-4", featured && "fill-current")} />}
+    </Button>;
+}
+
+function ResultRow({ primary, secondary, status, note, action, onOpen, selected, onSelect, extra }: {
     primary: string; secondary?: string; status: string; note: string; action: string; onOpen: (event: MouseEvent<HTMLButtonElement>) => void;
+    selected?: boolean; onSelect?: (checked: boolean) => void; extra?: ReactNode;
 }) {
-    return <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-t border-slate-100 px-4 py-3.5 first:border-0 sm:grid-cols-[minmax(0,1.65fr)_minmax(7.25rem,1fr)_minmax(6rem,1fr)_5.75rem] sm:px-5">
-        <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-slate-950" title={primary}>{primary}</p>
-            {secondary && <p className="mt-0.5 truncate text-xs text-slate-500" title={secondary}>{secondary}</p>}
+    return <li className={cn("grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 border-t border-slate-100 px-4 py-3.5 first:border-0 sm:grid-cols-[minmax(0,1.65fr)_minmax(7.25rem,1fr)_minmax(6rem,1fr)_8.5rem] sm:px-5", selected && "bg-violet-50/60")}>
+        <div className="flex min-w-0 items-center gap-3">
+            {onSelect && <input type="checkbox" className={checkboxClass} checked={Boolean(selected)} aria-label={`Select ${primary}`}
+                onChange={(event) => onSelect(event.target.checked)} />}
+            <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-slate-950" title={primary}>{primary}</p>
+                {secondary && <p className="mt-0.5 truncate text-xs text-slate-500" title={secondary}>{secondary}</p>}
+            </div>
         </div>
         <div className="col-start-1 row-start-2 sm:col-auto sm:row-auto"><Status value={status} /></div>
         <p className="col-start-1 row-start-3 truncate text-xs text-slate-600 sm:col-auto sm:row-auto sm:text-sm">{note}</p>
-        <Button type="button" variant="outline" size="sm" aria-label={`${action} ${primary}`}
-            className="col-start-2 row-start-1 rounded-lg text-slate-700 sm:col-auto sm:row-auto" onClick={onOpen}>
-            {action}<ChevronRight className="size-3.5" />
-        </Button>
+        <div className="col-start-2 row-start-1 flex items-center justify-end gap-1 sm:col-auto sm:row-auto sm:justify-start">
+            {extra}
+            <Button type="button" variant="outline" size="sm" aria-label={`${action} ${primary}`}
+                className="rounded-lg text-slate-700" onClick={onOpen}>
+                {action}<ChevronRight className="size-3.5" />
+            </Button>
+        </div>
     </li>;
 }
 
-function ResultsView({ kind, rows, page, total, onPage }: {
-    kind: Directory; rows: ReactNode; page: number; total: number; onPage: (page: number) => void;
+function ResultsView({ kind, rows, page, total, onPage, selectAll }: {
+    kind: Directory; rows: ReactNode; page: number; total: number; onPage: (page: number) => void; selectAll?: ReactNode;
 }) {
     const last = Math.max(1, Math.ceil(total / 20));
     return <>
-        <div className="hidden grid-cols-[minmax(0,1.65fr)_minmax(7.25rem,1fr)_minmax(6rem,1fr)_5.75rem] gap-3 border-y border-slate-100 bg-slate-50/75 px-5 py-2.5 text-xs font-medium text-slate-600 sm:grid">
-            <span>{kind === "jobs" ? "Job" : kind === "users" ? "User" : "Recruiter"}</span>
+        <div className="hidden grid-cols-[minmax(0,1.65fr)_minmax(7.25rem,1fr)_minmax(6rem,1fr)_8.5rem] gap-3 border-y border-slate-100 bg-slate-50/75 px-5 py-2.5 text-xs font-medium text-slate-600 sm:grid">
+            <span className="flex items-center gap-3">{selectAll}{kind === "jobs" ? "Job" : kind === "users" ? "User" : "Recruiter"}</span>
             <span>Status</span><span>{kind === "verification" ? "Company" : kind === "jobs" ? "Location" : "Role"}</span><span>Details</span>
         </div>
         <ul>{rows}</ul>
@@ -194,7 +214,66 @@ function ResultsView({ kind, rows, page, total, onPage }: {
     </>;
 }
 
-function DirectoryPanel({ kind, revision, open, initialFilter }: { kind: Directory; revision: number; open: OpenRecord; initialFilter?: string }) {
+type BulkAction = "approve" | "reject" | "delete";
+
+function BulkJobBar({ ids, onClear, onDone }: { ids: string[]; onClear: () => void; onDone: () => void }) {
+    const [busy, setBusy] = useState<BulkAction>();
+    const [rejecting, setRejecting] = useState(false);
+    const [reason, setReason] = useState("");
+    const count = ids.length;
+    const noun = count === 1 ? "job" : "jobs";
+
+    async function run(action: BulkAction) {
+        if (action === "delete" && !window.confirm(`Delete ${count} ${noun}? This cannot be undone.`)) return;
+        if (action === "reject" && !reason.trim()) return toast.error("Enter a rejection reason");
+        setBusy(action);
+        try {
+            const { data } = await moderationRequest<{ data: { updated: number; skipped: number } }>(
+                "/jobs/bulk", "POST", { ids, action, reason: action === "reject" ? reason.trim() : undefined },
+            );
+            const verb = action === "approve" ? "approved" : action === "reject" ? "rejected" : "deleted";
+            toast.success(`${data.updated} ${data.updated === 1 ? "job" : "jobs"} ${verb}`, {
+                description: data.skipped
+                    ? `${data.skipped} skipped: ${action === "delete" ? "candidate updates are still being sent" : "not waiting for review"}.`
+                    : undefined,
+            });
+            setRejecting(false);
+            setReason("");
+            onDone();
+        } catch (error) {
+            toast.error((error as Error).message);
+        } finally {
+            setBusy(undefined);
+        }
+    }
+
+    return <div role="region" aria-label="Bulk actions" className="flex flex-wrap items-center gap-2 border-t border-violet-100 bg-violet-50/70 px-4 py-2.5 sm:px-5">
+        <p className="mr-auto text-sm font-semibold text-violet-900">{count} {noun} selected</p>
+        {rejecting ? <>
+            <Input autoFocus value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)}
+                onKeyDown={(event) => { if (event.key === "Enter") void run("reject"); }}
+                placeholder="Reason for rejecting (sent to recruiters)" aria-label="Rejection reason" className="h-8 w-full bg-white sm:w-72" />
+            <Button size="sm" variant="destructive" disabled={!!busy || !reason.trim()} onClick={() => void run("reject")}>
+                {busy === "reject" ? <Loader2 className="animate-spin" /> : <X />}Reject {count}
+            </Button>
+            <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => setRejecting(false)}>Cancel</Button>
+        </> : <>
+            <Button size="sm" disabled={!!busy} onClick={() => void run("approve")} className="bg-violet-700 hover:bg-violet-800">
+                {busy === "approve" ? <Loader2 className="animate-spin" /> : <Check />}Approve
+            </Button>
+            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => setRejecting(true)}><X />Reject</Button>
+            <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void run("delete")}
+                className="border-rose-200 text-rose-700 hover:bg-rose-50 hover:text-rose-800">
+                {busy === "delete" ? <Loader2 className="animate-spin" /> : <Trash2 />}Delete
+            </Button>
+            <Button size="sm" variant="ghost" disabled={!!busy} onClick={onClear}>Clear</Button>
+        </>}
+    </div>;
+}
+
+function DirectoryPanel({ kind, revision, open, initialFilter, onChanged }: {
+    kind: Directory; revision: number; open: OpenRecord; initialFilter?: string; onChanged?: () => void;
+}) {
     const options = directoryOptions[kind];
     const [page, setPage] = useState(1);
     const [filter, setFilter] = useState<string>(initialFilter ?? options.options[0][0]);
@@ -208,10 +287,47 @@ function DirectoryPanel({ kind, revision, open, initialFilter }: { kind: Directo
     if (kind === "verification") { params.set("role", "recruiter"); params.set("verification", filter); }
     const records = useModerationData<Results<Job | Account>>(`${path}?${params}`, revision + retry);
     const total = records?.data?.total ?? 0;
+
+    // Job selection belongs to the current page of results; it clears itself when the list changes.
+    const listKey = `${params}|${revision + retry}`;
+    const [picked, setPicked] = useState<{ key: string; ids: string[] }>({ key: "", ids: [] });
+    const selectable = kind === "jobs";
+    const pageIds = selectable ? (records?.data?.data ?? []).map((item) => item._id) : [];
+    const selectedIds = picked.key === listKey ? picked.ids.filter((id) => pageIds.includes(id)) : [];
+    const toggle = (id: string, checked: boolean) => setPicked({
+        key: listKey,
+        ids: checked ? [...selectedIds, id] : selectedIds.filter((item) => item !== id),
+    });
+    // Featured changes made here, shown straight away while the list reloads.
+    const [featured, setFeatured] = useState<Record<string, boolean>>({});
+    const [featuring, setFeaturing] = useState<string>();
+    async function toggleFeatured(job: Job) {
+        const next = !(featured[job._id] ?? job.isFeatured ?? false);
+        setFeaturing(job._id);
+        try {
+            await moderationRequest(`/jobs/${job._id}/featured`, "PATCH", { isFeatured: next });
+            setFeatured((current) => ({ ...current, [job._id]: next }));
+            toast.success(next ? `"${job.title}" is now featured` : `"${job.title}" is no longer featured`);
+            if (filter === "featured") setRetry((value) => value + 1);
+        } catch (error) {
+            toast.error((error as Error).message);
+        } finally {
+            setFeaturing(undefined);
+        }
+    }
+    const allSelected = pageIds.length > 0 && selectedIds.length === pageIds.length;
+    const selectAll = selectable && pageIds.length > 0 ? <input type="checkbox" className={checkboxClass}
+        aria-label={allSelected ? "Clear selection" : "Select all jobs on this page"}
+        checked={allSelected}
+        ref={(input) => { if (input) input.indeterminate = selectedIds.length > 0 && !allSelected; }}
+        onChange={(event) => setPicked({ key: listKey, ids: event.target.checked ? pageIds : [] })} /> : undefined;
     const rows = records?.data?.data.map((item) => {
         if ("title" in item) {
             return <ResultRow key={item._id} primary={item.title} secondary={item.company?.name || (item.jobId ? "Imported listing" : item.recruiter?.email)}
                 status={item.status} note={item.location || "Location unspecified"} action={item.status === "pending" ? "Review" : "View"}
+                selected={selectedIds.includes(item._id)} onSelect={(checked) => toggle(item._id, checked)}
+                extra={item.status === "published" ? <FeatureButton title={item.title} busy={featuring === item._id}
+                    featured={featured[item._id] ?? item.isFeatured ?? false} onToggle={() => void toggleFeatured(item)} /> : undefined}
                 onOpen={(event) => open({ kind: "job", id: item._id, title: item.title }, event.currentTarget)} />;
         }
         return <ResultRow key={item._id} primary={item.name || item.email} secondary={item.name ? item.email : undefined}
@@ -239,7 +355,11 @@ function DirectoryPanel({ kind, revision, open, initialFilter }: { kind: Directo
             <ListFilter className="mx-auto mb-2 size-5 text-slate-500" aria-hidden="true" />
             <p className="text-sm font-semibold text-slate-800">No results</p>
             <p className="mt-1 text-sm text-slate-500">{kind === "jobs" && filter === "pending" && !search ? "The job review queue is clear." : "Try a different search or filter."}</p>
-        </div> : <ResultsView kind={kind} rows={rows} page={records.data?.page ?? page} total={total} onPage={setPage} />}
+        </div> : <>
+            {selectedIds.length > 0 && <BulkJobBar ids={selectedIds} onClear={() => setPicked({ key: listKey, ids: [] })}
+                onDone={() => { setPicked({ key: "", ids: [] }); if (onChanged) onChanged(); else setRetry(retry + 1); }} />}
+            <ResultsView kind={kind} rows={rows} page={records.data?.page ?? page} total={total} onPage={setPage} selectAll={selectAll} />
+        </>}
     </section>;
 }
 
@@ -284,9 +404,9 @@ export default function AdminDashboard() {
                 </div>
                 <TabsContent value="overview" className="space-y-4">
                     <Pipeline summary={summary} browse={(status) => go("jobs", status)} />
-                    <DirectoryPanel kind="jobs" revision={revision} open={open} />
+                    <DirectoryPanel kind="jobs" revision={revision} open={open} onChanged={refresh} />
                 </TabsContent>
-                <TabsContent value="jobs"><DirectoryPanel key={jobFilter} kind="jobs" initialFilter={jobFilter} revision={revision} open={open} /></TabsContent>
+                <TabsContent value="jobs"><DirectoryPanel key={jobFilter} kind="jobs" initialFilter={jobFilter} revision={revision} open={open} onChanged={refresh} /></TabsContent>
                 <TabsContent value="users"><DirectoryPanel kind="users" revision={revision} open={open} /></TabsContent>
                 <TabsContent value="verification"><DirectoryPanel kind="verification" revision={revision} open={open} /></TabsContent>
             </Tabs>
