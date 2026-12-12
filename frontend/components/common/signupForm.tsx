@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Label } from "../ui/label";
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 import CustomInput from "./customInput";
+import SocialLoginButtons from "./socialLoginButtons";
 import SubmitButton from "./submitButton";
 
 const initialState = {
@@ -199,11 +200,12 @@ const SignupForm = () => {
                         <div className="mb-4">
                             <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                                 <ShieldCheck className="h-4 w-4 text-violet-700" /> Legal documents
+                                {role === "candidate" && <span className="text-xs font-normal text-slate-400">(optional)</span>}
                             </p>
                             <p className="mt-1 text-xs leading-5 text-slate-500">
                                 {role === "recruiter"
                                     ? "Upload a photo ID and your company's trade licence. An admin reviews them before you get the verified badge, and you need them to post jobs."
-                                    : "Upload a photo ID. You need it to apply for jobs. Only JobSift admins can see your documents."}
+                                    : "Optional now: you can explore JobSift without it, but you'll need a photo ID (KYC) before applying for jobs. Only JobSift admins can see your documents."}
                             </p>
                         </div>
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -212,7 +214,7 @@ const SignupForm = () => {
                                 <select
                                     id="identity-type"
                                     name="identityDocumentType"
-                                    required
+                                    required={role === "recruiter"}
                                     defaultValue="nid"
                                     className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
                                 >
@@ -227,7 +229,7 @@ const SignupForm = () => {
                                     id="identity-document"
                                     type="file"
                                     name="identityDocument"
-                                    required
+                                    required={role === "recruiter"}
                                     accept="image/jpeg,image/png,image/webp,application/pdf"
                                     className="block w-full rounded-xl border border-slate-200 bg-white text-sm text-slate-600 file:mr-3 file:h-11 file:border-0 file:bg-violet-50 file:px-3 file:text-sm file:font-semibold file:text-violet-700"
                                 />
@@ -256,14 +258,16 @@ const SignupForm = () => {
                     />
                 </div>
             </form>
-            {/* Google signup is temporarily disabled.
-            <div className="my-5 flex items-center gap-3 text-xs font-medium uppercase tracking-wider text-slate-400">
-                <span className="h-px flex-1 bg-slate-200" />
-                or sign up with
-                <span className="h-px flex-1 bg-slate-200" />
-            </div>
-            {role === "candidate" && <SocialLoginButtons isLogIn={false} role={role} />}
-            */}
+            {role === "candidate" && (
+                <>
+                    <div className="my-5 flex items-center gap-3 text-xs font-medium uppercase tracking-wider text-slate-400">
+                        <span className="h-px flex-1 bg-slate-200" />
+                        or sign up with
+                        <span className="h-px flex-1 bg-slate-200" />
+                    </div>
+                    <SocialLoginButtons isLogIn={false} role={role} />
+                </>
+            )}
             {role === "recruiter" && (
                 <p className="text-center text-xs leading-5 text-slate-500">
                     Recruiter accounts need company details, so please use the form above to sign up.

@@ -4,6 +4,7 @@ import signInAction from "@/actions/signInAction";
 import Link from "next/link";
 import { useActionState } from "react";
 import CustomInput from "./customInput";
+import SocialLoginButtons from "./socialLoginButtons";
 import SubmitButton from "./submitButton";
 
 const SigninForm = ({ next }: { next?: string }) => {
@@ -57,14 +58,12 @@ const SigninForm = ({ next }: { next?: string }) => {
                     />
                 </div>
             </form>
-            {/* Google login is temporarily disabled.
             <div className="my-6 flex items-center gap-3 text-xs font-medium uppercase tracking-wider text-slate-400">
                 <span className="h-px flex-1 bg-slate-200" />
                 or continue with
                 <span className="h-px flex-1 bg-slate-200" />
             </div>
             <SocialLoginButtons isLogIn={true} />
-            */}
             <p className="mt-7 text-center text-sm text-slate-600">
                 New to JobSift?{" "}
                 <Link

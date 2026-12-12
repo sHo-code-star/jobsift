@@ -52,8 +52,13 @@ export default async function createUserAction(
             : file.size > 5 * 1024 * 1024
               ? "Each document must be 5 MB or smaller"
               : null;
-    if (!identityDocumentType || !["nid", "passport", "driving-licence"].includes(identityDocumentType) || !isFile(identityDocument)) {
+    // Recruiters must upload documents to sign up; candidates can do it later, before applying.
+    const hasIdDocument = isFile(identityDocument);
+    if (role === "recruiter" && !hasIdDocument) {
         return { success: false, message: "Please upload your NID, passport or driving licence" };
+    }
+    if (hasIdDocument && (!identityDocumentType || !["nid", "passport", "driving-licence"].includes(identityDocumentType))) {
+        return { success: false, message: "Please choose the type of ID you uploaded" };
     }
     if (role === "recruiter" && !isFile(tradeLicence)) {
         return { success: false, message: "Please upload your company's trade licence" };
@@ -121,8 +126,10 @@ export default async function createUserAction(
                         location: companyLocation,
                     }));
                 }
-                body.append("identityDocumentType", identityDocumentType);
-                body.append("identityDocument", identityDocument, identityDocument.name);
+                if (isFile(identityDocument) && identityDocumentType) {
+                    body.append("identityDocumentType", identityDocumentType);
+                    body.append("identityDocument", identityDocument, identityDocument.name);
+                }
                 if (role === "recruiter" && isFile(tradeLicence)) {
                     body.append("tradeLicence", tradeLicence, tradeLicence.name);
                 }
