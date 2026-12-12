@@ -407,6 +407,23 @@ const Page = () => {
                                         })
                                     }
                                 />
+                                <CustomSelect
+                                    label="Work arrangement"
+                                    name="workMode"
+                                    placeholder="Remote, Hybrid or Onsite"
+                                    options={["Remote", "Hybrid", "Onsite", "Any"]}
+                                    value={user?.jobPreferences?.workMode}
+                                    defaultValue={user?.jobPreferences?.workMode}
+                                    onChangeValue={(v) =>
+                                        setAuth({
+                                            ...user,
+                                            jobPreferences: {
+                                                ...user?.jobPreferences,
+                                                workMode: v,
+                                            },
+                                        })
+                                    }
+                                />
                                 <CustomInput
                                     type="text"
                                     id="Preferred-Location"
