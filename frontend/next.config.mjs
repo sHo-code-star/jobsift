@@ -1,8 +1,8 @@
-import type { NextConfig } from "next";
-
-const nextConfig: NextConfig = {
-    /* config options here */
+/** @type {import('next').NextConfig} */
+const nextConfig = {
     images: {
+        // Serve images directly; the host's server can't run the native image optimizer.
+        unoptimized: true,
         remotePatterns: [
             {
                 protocol: "https",
