@@ -101,6 +101,15 @@ export type ResumeDataTypes = {
             link: string;
         }[];
     };
+    certifications: {
+        title: string;
+        items: {
+            name: string;
+            issuer: string;
+            year: string;
+            link: string;
+        }[];
+    };
     references: {
         title: string;
         items: {
@@ -162,6 +171,10 @@ export const useResumeData = create<ResumeDataTypes & ResumeDataActions>(
         },
         researches: {
             title: "Researches",
+            items: [],
+        },
+        certifications: {
+            title: "Certifications & training",
             items: [],
         },
         references: {

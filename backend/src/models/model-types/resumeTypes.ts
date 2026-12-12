@@ -68,6 +68,15 @@ interface IResume {
             link?: string;
         }[];
     };
+    certifications?: {
+        title?: string;
+        items?: {
+            name?: string;
+            issuer?: string;
+            year?: string;
+            link?: string;
+        }[];
+    };
     references: {
         title?: string;
         items?: {

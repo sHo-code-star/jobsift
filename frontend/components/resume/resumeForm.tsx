@@ -4,6 +4,7 @@ import { ResumeDataTypes, useResumeData } from "@/state/store";
 import { debounce } from "@/utils/debounce";
 import { saveResume } from "@/utils/saveResume";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "../ui/accordion";
+import CertificationsInfoForm from "./resumeFormSections/certificationsInfoForm";
 import CpInfoForm from "./resumeFormSections/cpInfoForm";
 import EducationInfoForm from "./resumeFormSections/EducationInfoForm";
 import ExperienceInfoForm from "./resumeFormSections/ExperienceInfoForm";
@@ -28,6 +29,7 @@ type EditableSectionKey =
     | "projects"
     | "researches"
     | "cp"
+    | "certifications"
     | "references";
 
 const SectionTitleField = ({
@@ -87,6 +89,7 @@ const ResumeForm: React.FC = () => {
         { key: "experience", label: "Experience", title: resumeData.experience?.title ?? "Experience", form: <ExperienceInfoForm /> },
         { key: "educations", label: "Education", title: resumeData.educations?.title ?? "Education", form: <EducationInfoForm /> },
         { key: "skills", label: "Skills", title: resumeData.skills?.title ?? "Skills", form: <SkillsInfoForm /> },
+        { key: "certifications", label: "Certifications & training", title: resumeData.certifications?.title ?? "Certifications & training", form: <CertificationsInfoForm /> },
         { key: "languages", label: "Languages", title: resumeData.languages?.title ?? "Languages", form: <LanguageInfoForm /> },
         { key: "references", label: "References", title: resumeData.references?.title ?? "References", form: <ReferencesInfoForm /> },
         { key: "interests", label: "Interests (optional)", title: resumeData.interests?.title ?? "Interests", form: <InterestedInfoForm /> },

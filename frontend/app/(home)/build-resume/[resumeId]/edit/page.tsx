@@ -21,7 +21,8 @@ const Page = () => {
                 const resume = await fetcherClient(`/resume/get-resume/${resumeId}`);
                 if (!active) return;
                 if (resume.success) {
-                    setResumeData(resume.data);
+                    // Resumes made before a section existed start with it empty.
+                    setResumeData({ certifications: { title: "Certifications & training", items: [] }, ...resume.data });
                 } else {
                     setLoadError(true);
                 }

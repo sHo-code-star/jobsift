@@ -106,6 +106,17 @@ const resumeSchema = new Schema<IResumeDocument, ResumeModel>(
                 },
             ],
         },
+        certifications: {
+            title: { type: String },
+            items: [
+                {
+                    name: { type: String },
+                    issuer: { type: String },
+                    year: { type: String },
+                    link: { type: String },
+                },
+            ],
+        },
         references: {
             title: { type: String },
             items: [
