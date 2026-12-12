@@ -124,7 +124,13 @@ export function signedDocumentUrl(document: StoredDocument) {
     });
 }
 
-/** Posting jobs and applying need documents that are under review or approved. */
+/** Candidates can apply only after an admin approves their documents. */
+export async function hasApprovedDocuments(userId: Types.ObjectId | string) {
+    const user = await User.findById(userId).select("+identityVerification isIdentityVerified").lean();
+    return user?.identityVerification?.status === "verified" || Boolean(user?.isIdentityVerified);
+}
+
+/** Posting jobs needs documents that are under review or approved. */
 export async function hasSubmittedDocuments(userId: Types.ObjectId | string) {
     const user = await User.findById(userId).select("+identityVerification").lean();
     const status = user?.identityVerification?.status;

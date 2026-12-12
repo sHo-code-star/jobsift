@@ -8,7 +8,13 @@ import { hasSalary, salaryFormat } from "@/utils/salaryFormat";
 
 const Page = async ({ params }: { params: Promise<{ jobId: string }> }) => {
     const { jobId } = await params;
-    const jobResponse = await fetcherSever(`/job/get-job/${jobId}`);
+    const [jobResponse, identityResponse] = await Promise.all([
+        fetcherSever(`/job/get-job/${jobId}`),
+        fetcherSever("/identity"),
+    ]);
+    // Candidates can apply only after an admin approves their documents.
+    const identity = identityResponse?.data as { role?: string; status?: string; reason?: string } | undefined;
+    const blockedStatus = identity?.role === "candidate" && identity.status !== "verified" ? identity.status ?? "unsubmitted" : null;
     const job = jobResponse?.data;
     const populatedCompany = job?.company && typeof job.company === "object" ? job.company : null;
     const companyId = typeof job?.company === "string" ? job.company : job?.company?._id;
@@ -67,7 +73,30 @@ const Page = async ({ params }: { params: Promise<{ jobId: string }> }) => {
 
                 <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
                     <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/[0.03] sm:p-8">
-                        <ApplyJobForm jobId={jobId} jobTitle={job.title} />
+                        {blockedStatus ? (
+                            <div className="py-6 text-center sm:py-10">
+                                <span className={`mx-auto grid h-14 w-14 place-items-center rounded-2xl ${blockedStatus === "pending" ? "bg-amber-50 text-amber-700" : "bg-violet-50 text-violet-700"}`}>
+                                    <ShieldCheck className="h-6 w-6" />
+                                </span>
+                                <h2 className="mt-5 text-xl font-bold text-slate-950">
+                                    {blockedStatus === "pending" ? "Your documents are being reviewed" : blockedStatus === "rejected" ? "Please upload your documents again" : "Verify your identity to apply"}
+                                </h2>
+                                <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">
+                                    {blockedStatus === "pending"
+                                        ? "An admin is checking your NID, passport or driving licence. You can apply as soon as it's approved, usually within a day."
+                                        : blockedStatus === "rejected"
+                                            ? identity?.reason ? `Your documents weren't approved: ${identity.reason}` : "Your documents weren't approved. Upload a clear photo or scan to try again."
+                                            : "To keep JobSift safe for employers, candidates upload an NID, passport or driving licence once. An admin approves it, then you can apply to any job."}
+                                </p>
+                                {blockedStatus !== "pending" && (
+                                    <Link href="/verify-identity" className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-violet-700 px-5 text-sm font-semibold text-white hover:bg-violet-800">
+                                        <ShieldCheck className="h-4 w-4" /> Upload documents
+                                    </Link>
+                                )}
+                            </div>
+                        ) : (
+                            <ApplyJobForm jobId={jobId} jobTitle={job.title} />
+                        )}
                     </section>
 
                     <aside className="space-y-5 lg:sticky lg:top-24">

@@ -13,7 +13,8 @@ import Notification from "../models/notification.model";
 import User from "../models/user.model";
 import customError from "../utils/customError";
 import { jobReviewStatus, openJobFilter, publishedJobFilter } from "../utils/jobVisibility";
-import { hasSubmittedDocuments } from "../services/identityDocuments";
+import { hasApprovedDocuments, hasSubmittedDocuments } from "../services/identityDocuments";
+import { signedResumeUrl } from "../services/resumeFiles";
 import { getPagination } from "../utils/pagination";
 
 // "fulltime", "Full-time" and "full time" are the same job type: compare
@@ -1005,8 +1006,11 @@ export const applyJobController = async (
         if (authUser.role !== "candidate") {
             return next(customError(403, "Only candidate accounts can apply for jobs"));
         }
-        if (!(await hasSubmittedDocuments(authUser._id))) {
-            return next(customError(403, "Upload your NID, passport or driving licence before applying. Go to Identity verification in your account menu."));
+        if (!(await hasApprovedDocuments(authUser._id))) {
+            const submitted = await hasSubmittedDocuments(authUser._id);
+            return next(customError(403, submitted
+                ? "Your documents are waiting for admin approval. You can apply once they're approved."
+                : "Upload your NID, passport or driving licence before applying. Go to Identity verification in your account menu."));
         }
 
         if (!jobId) {
@@ -1190,5 +1194,30 @@ export const inviteCandidateController = async (
         res.status(200).json({ success: true, message: "Invitation sent" });
     } catch (err) {
         next(err);
+    }
+};
+
+/** Opens an applicant's resume for the job's recruiter, an admin, or the applicant. */
+export const getApplicantResumeController = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const authUser = (req as Request & { user?: { _id?: unknown; role?: string } }).user;
+        if (!authUser?._id) return next(customError(401, "Unauthorized"));
+        const { jobId, applicationId } = req.params;
+        if (!Types.ObjectId.isValid(String(jobId)) || !Types.ObjectId.isValid(String(applicationId))) {
+            return next(customError(404, "Resume not found"));
+        }
+        const job = await Job.findById(jobId).select("recruiter applicants._id applicants.candidateId applicants.resume").lean();
+        type StoredApplicant = { _id?: unknown; candidateId?: unknown; resume?: string };
+        const applicants = (job?.applicants ?? []) as unknown as StoredApplicant[];
+        const applicant = applicants.find((item) => String(item._id) === String(applicationId));
+        if (!job || !applicant?.resume) return next(customError(404, "Resume not found"));
+
+        const userId = String(authUser._id);
+        const allowed = authUser.role === "admin" || String(job.recruiter) === userId || String(applicant.candidateId) === userId;
+        if (!allowed) return next(customError(403, "You can't open this resume"));
+
+        res.redirect(302, signedResumeUrl(applicant.resume));
+    } catch (error) {
+        next(error);
     }
 };

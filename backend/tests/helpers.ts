@@ -24,10 +24,12 @@ export async function createAccount(role: Role, overrides: Record<string, unknow
         role,
         isVerified: true,
         ...(company ? { company: company._id } : {}),
-        // Most tests need an account that has already submitted its legal documents.
+        // Most tests need an account with legal documents: recruiters have submitted
+        // theirs, and candidates have been approved (they need approval to apply).
         ...(role !== "admin" ? {
+            ...(role === "candidate" ? { isIdentityVerified: true } : {}),
             identityVerification: {
-                status: "pending",
+                status: role === "candidate" ? "verified" : "pending",
                 documents: [{ kind: "nid", publicId: `test/nid-${counter}`, resourceType: "image", format: "jpg" }],
                 submittedAt: new Date(),
             },

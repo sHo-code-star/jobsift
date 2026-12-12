@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
     applyJobController,
+    getApplicantResumeController,
     createJobController,
     deleteJobController,
     getAllJobsController,
@@ -49,6 +50,7 @@ jobRouter.get("/recruiter/:recruiterId", setAuthorization, authecticationMiddlew
 jobRouter.get("/:jobId/top-candidates", setAuthorization, authecticationMiddleware, getTopCandidatesController);
 jobRouter.post("/:jobId/invite/:candidateId", setAuthorization, authecticationMiddleware, inviteCandidateController);
 jobRouter.get("/my-applications", setAuthorization, authecticationMiddleware, getMyApplicationsController);
+jobRouter.get("/:jobId/applicants/:applicationId/resume", setAuthorization, authecticationMiddleware, getApplicantResumeController);
 jobRouter.patch(
     "/:jobId/applicants/:applicationId/status",
     setAuthorization,

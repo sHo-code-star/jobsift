@@ -17,7 +17,7 @@ const png = Buffer.from("89504e470d0a1a0a", "hex");
 describe("legal documents", () => {
     it("stops candidates without documents from applying", async () => {
         const recruiter = await createAccount("recruiter");
-        const candidate = await createAccount("candidate", { identityVerification: undefined });
+        const candidate = await createAccount("candidate", { identityVerification: undefined, isIdentityVerified: false });
         const job = await createPublishedJob(recruiter);
         const agent = await signIn(candidate.email);
 
@@ -25,6 +25,24 @@ describe("legal documents", () => {
 
         expect(res.status).toBe(403);
         expect(res.body.message).toMatch(/NID, passport or driving licence/);
+    });
+
+    it("stops candidates whose documents aren't approved yet from applying", async () => {
+        const recruiter = await createAccount("recruiter");
+        const candidate = await createAccount("candidate", {
+            isIdentityVerified: false,
+            identityVerification: { status: "pending", documents: [{ kind: "nid", publicId: "test/nid-p", resourceType: "image", format: "jpg" }], submittedAt: new Date() },
+        });
+        const job = await createPublishedJob(recruiter);
+        const agent = await signIn(candidate.email);
+
+        const res = await agent.post(`/job/apply/${job._id}`).send({ resume: "https://example.com/cv.pdf" });
+        expect(res.status).toBe(403);
+        expect(res.body.message).toMatch(/waiting for admin approval/);
+
+        await User.updateOne({ _id: candidate._id }, { "identityVerification.status": "verified", isIdentityVerified: true });
+        const approved = await agent.post(`/job/apply/${job._id}`).send({ resume: "https://example.com/cv.pdf" });
+        expect(approved.status).toBeLessThan(300);
     });
 
     it("stops recruiters without documents from submitting jobs, but allows drafts", async () => {
@@ -73,7 +91,10 @@ describe("legal documents", () => {
     });
 
     it("needs a reason to reject, and lets the person upload again", async () => {
-        const candidate = await createAccount("candidate");
+        const candidate = await createAccount("candidate", {
+            isIdentityVerified: false,
+            identityVerification: { status: "pending", documents: [{ kind: "nid", publicId: "test/nid-r", resourceType: "image", format: "jpg" }], submittedAt: new Date() },
+        });
         const admin = await createAccount("admin");
         const adminAgent = await signIn(admin.email);
 
