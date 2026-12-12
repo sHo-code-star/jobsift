@@ -1,7 +1,7 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Check, Sparkles } from "lucide-react";
 import ContainerWrapper from "./containerWrapper";
+import FreshRoles from "./freshRoles";
 import HeroSearch from "./heroSearch";
 
 const Hero = () => {
@@ -45,23 +45,12 @@ const Hero = () => {
                         </div>
                     </div>
 
-                    <div className="relative mx-auto w-full max-w-[610px] md:translate-x-5">
-                        <div className="absolute inset-10 rounded-full bg-violet-300/30 blur-3xl" />
-                        <Image
-                            src="/job-svg.svg"
-                            width={1000}
-                            height={700}
-                            alt="People finding opportunities and growing their careers"
-                            priority
-                            className="relative h-auto w-full drop-shadow-[0_25px_45px_rgba(61,47,130,0.12)]"
-                        />
-                        <div className="absolute bottom-[8%] left-0 hidden items-center gap-3 rounded-2xl border border-white/80 bg-white/90 p-4 shadow-xl shadow-violet-950/10 backdrop-blur sm:flex">
-                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-xl">✦</div>
-                            <div><p className="text-sm font-semibold text-slate-900">Find your next opportunity</p><p className="mt-0.5 text-xs text-slate-500">A better fit is out there</p></div>
-                        </div>
-                        <div className="absolute right-1 top-[17%] hidden rounded-2xl border border-white/80 bg-white/90 px-4 py-3 shadow-xl shadow-violet-950/10 backdrop-blur sm:block">
-                            <p className="text-xs font-medium text-slate-500">Your career, in motion</p>
-                            <p className="mt-1 text-sm font-semibold text-violet-800">Make your next move</p>
+                    <div className="relative mx-auto w-full max-w-[520px]">
+                        <div aria-hidden="true" className="absolute -inset-8 rounded-full bg-violet-300/30 blur-3xl" />
+                        <div aria-hidden="true" className="absolute -right-3 -top-3 h-24 w-24 rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-500 opacity-90 max-md:hidden" />
+                        <div aria-hidden="true" className="absolute -bottom-4 -left-4 h-16 w-16 rounded-full border-[10px] border-violet-200 max-md:hidden" />
+                        <div className="relative">
+                            <FreshRoles />
                         </div>
                     </div>
                 </div>

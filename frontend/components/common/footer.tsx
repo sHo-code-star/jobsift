@@ -5,11 +5,13 @@ import Link from "next/link";
 import ContainerWrapper from "./containerWrapper";
 
 const linkGroups = [
-    { title: "Solutions", links: navigation.solutions },
+    { title: "Explore", links: navigation.explore },
+    { title: "Resources", links: navigation.resources },
     { title: "Support", links: navigation.support },
-    { title: "Company", links: navigation.company },
-    { title: "Legal", links: navigation.legal },
 ];
+
+// Only show social icons that point somewhere real.
+const socialLinks = navigation.social.filter((item) => item.href !== "#");
 
 export default function Footer() {
     return (
@@ -62,8 +64,8 @@ export default function Footer() {
                             <p className="mt-5 max-w-sm text-sm leading-7 text-slate-400">
                                 Find meaningful work, explore new possibilities, and make your next career move with confidence.
                             </p>
-                            <div className="mt-6 flex items-center gap-2.5">
-                                {navigation.social.map((item) => (
+                            {socialLinks.length > 0 && <div className="mt-6 flex items-center gap-2.5">
+                                {socialLinks.map((item) => (
                                     <Link
                                         key={item.name}
                                         href={item.href}
@@ -76,12 +78,12 @@ export default function Footer() {
                                         />
                                     </Link>
                                 ))}
-                            </div>
+                            </div>}
                         </div>
 
                         <nav
                             aria-label="Footer navigation"
-                            className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4"
+                            className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3"
                         >
                             {linkGroups.map((group) => (
                                 <div key={group.title}>

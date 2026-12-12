@@ -23,7 +23,7 @@ const FeaturedJob = () => {
         const getData = async () => {
             try {
                 const fetcer = await fetcherClient(
-                    `/job/get-featured/?limit=2&page=${currentPage}`
+                    `/job/get-featured/?limit=6&page=${currentPage}`
                 );
                 if (isMounted && fetcer.success) {
                     setFeaturedJobs((prevData) =>
@@ -76,7 +76,7 @@ const FeaturedJob = () => {
                                 />
                             ))}
                     </div>
-                    {currentPage !== totalPage && (
+                    {currentPage < totalPage && (
                         <div className="text-center mt-10">
                             <Button disabled={loading} onClick={handlePage}>
                                 {" "}

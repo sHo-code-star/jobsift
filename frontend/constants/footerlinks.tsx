@@ -1,26 +1,17 @@
 export const footerNavigation = {
-    solutions: [
-        { name: "Marketing", href: "#" },
-        { name: "Analytics", href: "#" },
-        { name: "Automation", href: "#" },
-        { name: "Commerce", href: "#" },
-        { name: "Insights", href: "#" },
+    explore: [
+        { name: "Find jobs", href: "/find-jobs?page=1" },
+        { name: "Suggested jobs", href: "/suggested-jobs" },
+        { name: "Post a job", href: "/post-job" },
+    ],
+    resources: [
+        { name: "Build a resume", href: "/build-resume" },
+        { name: "Analyze your resume", href: "/analyze-resume" },
+        { name: "Mock interview", href: "/mock-interview" },
     ],
     support: [
-        { name: "Submit ticket", href: "#" },
-        { name: "Documentation", href: "#" },
-        { name: "Guides", href: "#" },
-    ],
-    company: [
-        { name: "About", href: "#" },
-        { name: "Blog", href: "#" },
-        { name: "Jobs", href: "#" },
-        { name: "Press", href: "#" },
-    ],
-    legal: [
-        { name: "Terms of service", href: "#" },
+        { name: "Contact us", href: "mailto:jobsift923@gmail.com" },
         { name: "Privacy policy", href: "/privacy" },
-        { name: "License", href: "#" },
     ],
     social: [
         {
