@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import fs from "fs";
+import path from "path";
 import cloudinary from "../config/cloudinary";
 import customError from "../utils/customError";
 
@@ -29,9 +30,22 @@ export const uploadResume = async (
             return next(customError(400, "File size must be less than 5MB"));
         }
 
-        const result = await cloudinary.uploader.upload(file.path, {
-            folder: "resumes",
-        });
+        // PDFs upload as before. Word files (.docx is a ZIP inside) must be stored as
+        // raw documents, or Cloudinary rejects them with "Unsupported ZIP file".
+        const isPdf = file.mimetype === "application/pdf";
+        const extension = file.mimetype === "application/msword" ? "doc" : "docx";
+        const baseName = path
+            .parse(file.originalname).name
+            .replace(/[^\w\-]+/g, "_")
+            .slice(0, 80) || "resume";
+        const result = await cloudinary.uploader.upload(file.path, isPdf
+            ? { folder: "resumes" }
+            : {
+                folder: "resumes",
+                resource_type: "raw",
+                // Raw files keep their extension in the name so they download as Word files.
+                public_id: `${baseName}-${Date.now()}.${extension}`,
+            });
 
         fs.unlink(file.path, (err) => {
             if (err) console.error("Failed to delete temp file:", err);
