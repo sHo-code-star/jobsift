@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/state/store";
-import { CalendarDays, Check, ChevronDown, ExternalLink, FileText, LoaderCircle, Mail, MapPin, MessageCircle, Search, UserRound, UserX } from "lucide-react";
+import { BadgeCheck, CalendarDays, Check, ChevronDown, ListChecks, Video, ExternalLink, FileText, LoaderCircle, Mail, MapPin, MessageCircle, Search, UserRound, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import JobMatchSummary from "./jobMatchSummary";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -28,7 +28,7 @@ type Applicant = {
 
 const statusLabel: Record<string, string> = {
     applied: "Applied", reviewing: "In review", shortlisted: "Shortlisted",
-    interview: "Interview", offered: "Offer", hired: "Hired", rejected: "Not selected",
+    interview: "Interview", offered: "Offer", hired: "Approved (hired)", rejected: "Not selected",
 };
 
 const statusStyle: Record<string, string> = {
@@ -126,8 +126,8 @@ export default function RecruiterApplicantsDialog({
                     <p className="text-xs font-semibold uppercase tracking-[0.15em] text-violet-700">Hiring pipeline</p>
                     <DialogTitle className="mt-1 text-xl">Applicants for {job.title}</DialogTitle>
                     <DialogDescription>Review candidate materials and share their next step. Candidates can follow status updates from their profile.</DialogDescription>
-                    <div className="mt-3 grid grid-cols-3 gap-2 sm:max-w-md">
-                        {["applied", "interview", "offered"].map((stage) => <div key={stage} className="rounded-xl bg-slate-50 px-3 py-2"><p className="text-[11px] font-medium text-slate-500">{statusLabel[stage]}</p><p className="mt-0.5 text-lg font-bold text-slate-900">{applicants.filter((applicant) => (applicant.status ?? "applied") === stage).length}</p></div>)}
+                    <div className="mt-3 grid grid-cols-2 gap-2 sm:max-w-xl sm:grid-cols-4">
+                        {([["New", ["applied", "reviewing"]], ["Shortlisted", ["shortlisted"]], ["Interview", ["interview", "offered"]], ["Approved", ["hired"]]] as const).map(([label, group]) => <div key={label} className="rounded-xl bg-slate-50 px-3 py-2"><p className="text-[11px] font-medium text-slate-500">{label}</p><p className="mt-0.5 text-lg font-bold text-slate-900">{applicants.filter((applicant) => (group as readonly string[]).includes(applicant.status ?? "applied")).length}</p></div>)}
                     </div>
                 </DialogHeader>
 
@@ -175,7 +175,19 @@ export default function RecruiterApplicantsDialog({
                                 <div className="mt-4 flex flex-wrap gap-2">
                                     {applicant.resume && <a href={`${API_BASE_URL}/job/${job._id}/applicants/${applicant._id}/resume`} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:border-violet-200 hover:text-violet-700"><FileText className="h-4 w-4" />View resume <ExternalLink className="h-3 w-3" /></a>}
                                     <Button type="button" disabled={startingChatId === applicant._id} onClick={() => void startConversation(applicant)} className="h-9 rounded-lg bg-violet-700 px-3 text-xs font-semibold hover:bg-violet-800">{startingChatId === applicant._id ? <LoaderCircle className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <MessageCircle className="mr-1.5 h-3.5 w-3.5" />}Start conversation</Button>
-                                    {applicant.status === "rejected" ? <span className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-rose-50 px-3 text-xs font-semibold text-rose-700"><UserX className="h-3.5 w-3.5" />Not selected</span> : <Button type="button" variant="outline" disabled={savingId === applicant._id} onClick={() => { if (window.confirm(`Reject ${getCandidate(applicant)?.name || "this candidate"}? They'll be notified that they weren't selected.`)) void updateStatus(applicant, "rejected"); }} className="h-9 rounded-lg border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50 hover:text-rose-800"><UserX className="mr-1.5 h-3.5 w-3.5" />Reject</Button>}
+                                    {(() => {
+                                        const current = applicant.status ?? "applied";
+                                        if (current === "rejected") return null;
+                                        if (current === "hired") return <span className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-50 px-3 text-xs font-semibold text-emerald-700"><BadgeCheck className="h-3.5 w-3.5" />Approved</span>;
+                                        const name = getCandidate(applicant)?.name || "this candidate";
+                                        const busy = savingId === applicant._id;
+                                        return <>
+                                            {["applied", "reviewing"].includes(current) && <Button type="button" variant="outline" disabled={busy} onClick={() => void updateStatus(applicant, "shortlisted")} className="h-9 rounded-lg border-sky-200 px-3 text-xs font-semibold text-sky-700 hover:bg-sky-50 hover:text-sky-800"><ListChecks className="mr-1.5 h-3.5 w-3.5" />Shortlist</Button>}
+                                            {["applied", "reviewing", "shortlisted"].includes(current) && <Button type="button" variant="outline" disabled={busy} onClick={() => void updateStatus(applicant, "interview")} className="h-9 rounded-lg border-amber-200 px-3 text-xs font-semibold text-amber-700 hover:bg-amber-50 hover:text-amber-800"><Video className="mr-1.5 h-3.5 w-3.5" />Interview</Button>}
+                                            <Button type="button" variant="outline" disabled={busy} title="Approve this candidate for the role. They'll be notified." onClick={() => { if (window.confirm(`Approve ${name} for this role? They'll be notified that they've been selected.`)) void updateStatus(applicant, "hired"); }} className="h-9 rounded-lg border-emerald-200 px-3 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"><BadgeCheck className="mr-1.5 h-3.5 w-3.5" />Approve</Button>
+                                        </>;
+                                    })()}
+                                    {applicant.status === "hired" ? null : applicant.status === "rejected" ? <span className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-rose-50 px-3 text-xs font-semibold text-rose-700"><UserX className="h-3.5 w-3.5" />Not selected</span> : <Button type="button" variant="outline" disabled={savingId === applicant._id} onClick={() => { if (window.confirm(`Reject ${getCandidate(applicant)?.name || "this candidate"}? They'll be notified that they weren't selected.`)) void updateStatus(applicant, "rejected"); }} className="h-9 rounded-lg border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50 hover:text-rose-800"><UserX className="mr-1.5 h-3.5 w-3.5" />Reject</Button>}
                                     {applicant.coverLetter && <details className="group min-w-0 flex-1 basis-full rounded-xl border border-slate-100 bg-slate-50"><summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-xs font-semibold text-slate-700"><span>Cover letter</span><ChevronDown className="h-4 w-4 transition group-open:rotate-180" /></summary><p className="whitespace-pre-wrap break-words border-t border-slate-100 px-3 py-3 text-sm leading-6 text-slate-600">{applicant.coverLetter}</p></details>}
                                 </div>
 
