@@ -31,11 +31,14 @@ const useLogout = ({ redirect = "login" }: LogoutType) => {
 
             if (!res.ok) {
                 setError("logout failed");
-            } else {
-                setAuth(undefined);
+                router.push(`/${redirect}`);
+                return;
             }
 
-            router.push(`/${redirect}`);
+            setAuth(undefined);
+            // Full navigation that replaces this history entry: drops Next's cached
+            // pages so protected screens (e.g. /admin) can't be shown again via Back.
+            window.location.replace(`/${redirect}`);
         } catch (err) {
             setError("Somthing went wrong");
         } finally {
