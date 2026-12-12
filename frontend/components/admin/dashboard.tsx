@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import {
     ArrowRight, BriefcaseBusiness, Check, ChevronLeft, ChevronRight, ClipboardList, Clock3,
     LayoutDashboard, ListFilter, Loader2, RefreshCw, Search, ShieldCheck, Star, Trash2, UsersRound, X,
 } from "lucide-react";
 import { moderationRequest } from "@/lib/moderation";
 import { useLiveUpdates } from "@/context/socketContext";
+import { useAuthStore } from "@/state/store";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -376,6 +377,20 @@ export default function AdminDashboard() {
     const refresh = () => setRevision((value) => value + 1);
     // New job submitted or verification requested: reload counts and lists without a page reload.
     useLiveUpdates(["job", "system"], refresh);
+    // Leave as soon as the admin session ends (logout here or in another tab).
+    const sessionEnded = useAuthStore((state) => state.user !== undefined && state.user.role !== "admin");
+    useEffect(() => {
+        if (sessionEnded) window.location.replace("/login?next=%2Fadmin");
+    }, [sessionEnded]);
+    useEffect(() => useAuthStore.subscribe((state, previous) => {
+        if (previous.user && !state.user) window.location.replace("/login?next=%2Fadmin");
+    }), []);
+    // Back/forward cache can restore this page after logout: reload so the auth check runs again.
+    useEffect(() => {
+        const onShow = (event: PageTransitionEvent) => { if (event.persisted) window.location.reload(); };
+        window.addEventListener("pageshow", onShow);
+        return () => window.removeEventListener("pageshow", onShow);
+    }, []);
     const go = (next: Tab, status: JobState = "pending") => {
         if (next === "jobs") setJobFilter(status);
         setTab(next);
