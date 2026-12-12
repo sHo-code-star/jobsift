@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useAuthStore } from "@/state/store";
 import { useSocket } from "@/context/socketContext";
+import { MeetingInviteButton, MeetingInviteCard, type Meeting } from "./meetingInvite";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { BriefcaseBusiness, Check, CheckCheck, CircleUserRound, LoaderCircle, LockKeyhole, MessageCircle, MessageSquareText, Search, Send, ShieldCheck, X } from "lucide-react";
@@ -29,6 +30,8 @@ type ChatMessage = {
     content: string;
     createdAt?: string;
     isRead?: boolean;
+    kind?: "text" | "meeting";
+    meeting?: Meeting;
 };
 
 const idOf = (value: Participant | undefined) => typeof value === "object" ? value?._id ?? "" : value ?? "";
@@ -268,7 +271,7 @@ export default function ChatWorkspace() {
                 {selectedConversation ? <section className="flex min-h-[520px] min-w-0 flex-col md:min-h-0">
                     <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5 sm:px-6">
                         <div className="flex min-w-0 items-center gap-3"><Avatar className="h-10 w-10 rounded-xl"><AvatarImage src={participant?.profilePicture} alt="" /><AvatarFallback className="rounded-xl bg-violet-50 text-violet-700">{(participant?.name || "U").slice(0, 1).toUpperCase()}</AvatarFallback></Avatar><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{participant?.name || "Conversation"}</p><p className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500"><BriefcaseBusiness className="h-3 w-3 shrink-0" />{typeof selectedConversation.job === "object" ? selectedConversation.job.title : "Job application"}</p></div></div>
-                        <div className="flex shrink-0 items-center gap-2"><span className={`hidden rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex ${selectedConversation.status === "open" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{selectedConversation.status === "open" ? "Open" : "Ended"}</span>{isRecruiter && <Button type="button" variant="outline" disabled={updatingStatus} onClick={() => void changeStatus(selectedConversation.status === "open" ? "closed" : "open")} className={`h-9 rounded-lg px-3 text-xs font-semibold ${selectedConversation.status === "open" ? "border-rose-200 text-rose-700 hover:bg-rose-50" : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"}`}>{updatingStatus ? <LoaderCircle className="h-4 w-4 animate-spin" /> : selectedConversation.status === "open" ? <><X className="mr-1.5 h-3.5 w-3.5" />End conversation</> : <><Check className="mr-1.5 h-3.5 w-3.5" />Reopen</>}</Button>}</div>
+                        <div className="flex shrink-0 items-center gap-2"><span className={`hidden rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex ${selectedConversation.status === "open" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{selectedConversation.status === "open" ? "Open" : "Ended"}</span>{isRecruiter && selectedConversation.status === "open" && <MeetingInviteButton conversationId={selectedConversation._id} candidateName={participant?.name} />}{isRecruiter && <Button type="button" variant="outline" disabled={updatingStatus} onClick={() => void changeStatus(selectedConversation.status === "open" ? "closed" : "open")} className={`h-9 rounded-lg px-3 text-xs font-semibold ${selectedConversation.status === "open" ? "border-rose-200 text-rose-700 hover:bg-rose-50" : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"}`}>{updatingStatus ? <LoaderCircle className="h-4 w-4 animate-spin" /> : selectedConversation.status === "open" ? <><X className="mr-1.5 h-3.5 w-3.5" />End conversation</> : <><Check className="mr-1.5 h-3.5 w-3.5" />Reopen</>}</Button>}</div>
                     </header>
 
                     <div ref={messagesRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-[#f8f9fc] px-4 py-5 sm:px-7">
@@ -276,6 +279,7 @@ export default function ChatWorkspace() {
                         {loadingMessages ? <div className="grid flex-1 place-items-center"><LoaderCircle className="h-5 w-5 animate-spin text-violet-700" /></div> : messages.length ? <div className="mt-auto space-y-3">{messages.map((message) => {
                             const ownMessage = idOf(message.sender) === String(user?._id);
                             const sender = personOf(message.sender);
+                            if (message.kind === "meeting" && message.meeting) return <div key={message._id} className={`flex ${ownMessage ? "justify-end" : "justify-start"}`}><MeetingInviteCard meeting={message.meeting} own={ownMessage} jobTitle={typeof selectedConversation.job === "object" ? selectedConversation.job.title : undefined} /></div>;
                             return <div key={message._id} className={`flex ${ownMessage ? "justify-end" : "justify-start"}`}><div className={`max-w-[min(85%,560px)] rounded-2xl px-4 py-2.5 shadow-sm ${ownMessage ? "rounded-br-md bg-violet-700 text-white" : "rounded-bl-md border border-slate-200 bg-white text-slate-800"}`}><p className="whitespace-pre-wrap break-words text-sm leading-6">{message.content}</p><div className={`mt-1 flex items-center justify-end gap-1.5 text-[10px] ${ownMessage ? "text-violet-200" : "text-slate-400"}`}><time>{timeOf(message.createdAt)}</time>{ownMessage && (message.isRead ? <CheckCheck className="h-3 w-3" /> : <Check className="h-3 w-3" />)}{!ownMessage && <span className="sr-only">Message from {sender?.name || participant?.name}</span>}</div></div></div>;
                         })}</div> : <div className="grid flex-1 place-items-center"><div className="max-w-sm text-center"><span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white text-violet-700 shadow-sm"><MessageCircle className="h-5 w-5" /></span><p className="mt-3 text-sm font-semibold text-slate-800">Start the conversation</p><p className="mt-1 text-xs leading-5 text-slate-500">{isRecruiter ? "Introduce yourself and let the candidate know what you’d like to discuss." : "Reply here to discuss the role with the recruiter."}</p></div></div>}
                         {typing && <p className="mt-3 text-xs italic text-slate-400">{participant?.name || "They"} is typing…</p>}

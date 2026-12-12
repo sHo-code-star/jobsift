@@ -24,6 +24,21 @@ const messageSchema = new Schema(
             trim: true,
             maxlength: 4000,
         },
+        // "meeting" messages are video interview invitations sent by the recruiter.
+        kind: {
+            type: String,
+            enum: ["text", "meeting"],
+            default: "text",
+        },
+        meeting: {
+            type: new Schema({
+                url: { type: String, required: true },
+                startsAt: { type: Date, required: true },
+                durationMinutes: { type: Number, default: 30 },
+                note: { type: String, maxlength: 500 },
+            }, { _id: false }),
+            required: false,
+        },
         isRead: {
             type: Boolean,
             default: false,

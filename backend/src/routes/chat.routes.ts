@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+    sendMeetingInviteController,
     getConversationMessagesController,
     getConversationsController,
     startConversationController,
@@ -15,5 +16,6 @@ chatRouter.get("/conversations", ...authenticated, getConversationsController);
 chatRouter.post("/conversations", ...authenticated, startConversationController);
 chatRouter.get("/conversations/:conversationId/messages", ...authenticated, getConversationMessagesController);
 chatRouter.patch("/conversations/:conversationId/status", ...authenticated, updateConversationStatusController);
+chatRouter.post("/conversations/:conversationId/meeting", ...authenticated, sendMeetingInviteController);
 
 export default chatRouter;

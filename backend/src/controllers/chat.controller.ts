@@ -211,3 +211,79 @@ export const updateConversationStatusController = async (req: ChatRequest, res: 
         next(error);
     }
 };
+
+
+// Video call links people can join from the invitation.
+const meetingHosts = ["meet.google.com", "zoom.us", "us02web.zoom.us", "us04web.zoom.us", "us05web.zoom.us", "us06web.zoom.us", "teams.microsoft.com", "calendly.com"];
+
+/** The recruiter sends a video interview invitation (date, time and meeting link) into the chat. */
+export const sendMeetingInviteController = async (req: ChatRequest, res: Response, next: NextFunction) => {
+    try {
+        const user = getChatUser(req);
+        if (!user?._id) return next(customError(401, "Authentication required"));
+        if (user.role !== "recruiter") return next(customError(403, "Only recruiters can send video interview invitations"));
+
+        const { url, startsAt, durationMinutes, note } = req.body as {
+            url?: string; startsAt?: string; durationMinutes?: number; note?: string;
+        };
+        let meetingUrl: URL;
+        try {
+            meetingUrl = new URL(String(url ?? "").trim());
+        } catch {
+            return next(customError(400, "Paste a valid meeting link, e.g. a Google Meet link"));
+        }
+        if (meetingUrl.protocol !== "https:" || !meetingHosts.includes(meetingUrl.hostname)) {
+            return next(customError(400, "Use a Google Meet, Zoom, Teams or Calendly link"));
+        }
+        const start = new Date(String(startsAt ?? ""));
+        if (Number.isNaN(start.getTime()) || start.getTime() < Date.now() - 5 * 60 * 1000) {
+            return next(customError(400, "Choose a date and time in the future"));
+        }
+        const duration = [15, 30, 45, 60, 90].includes(Number(durationMinutes)) ? Number(durationMinutes) : 30;
+        const cleanNote = typeof note === "string" ? note.trim().slice(0, 500) : "";
+
+        const conversation = await Conversation.findById(req.params.conversationId);
+        if (!conversation) return next(customError(404, "Conversation not found"));
+        if (String(conversation.recruiter) !== String(user._id)) {
+            return next(customError(403, "Only the recruiter in this conversation can send an invitation"));
+        }
+        if (conversation.status !== "open") return next(customError(400, "Reopen the conversation to send an invitation"));
+
+        const recipientId = String(conversation.candidate);
+        const content = `Video interview invitation: ${start.toISOString()} (${duration} min) ${meetingUrl.toString()}`;
+        const message = await Message.create({
+            conversation: conversation._id,
+            sender: user._id,
+            receiver: recipientId,
+            content,
+            kind: "meeting",
+            meeting: { url: meetingUrl.toString(), startsAt: start, durationMinutes: duration, note: cleanNote || undefined },
+        });
+        conversation.lastMessage = "📹 Video interview invitation";
+        conversation.lastMessageAt = new Date();
+        await conversation.save();
+        await message.populate("sender", "name profilePicture");
+
+        const messageData = message.toObject();
+        req.io?.to(String(user._id)).emit("chat:message", messageData);
+        req.io?.to(recipientId).emit("chat:message", messageData);
+
+        try {
+            const notification = await Notification.create({
+                sender: user._id,
+                recipient: recipientId,
+                message: `${user.name || "A recruiter"} invited you to a video interview.`,
+                type: "message",
+                link: `/profile/${recipientId}/messages?conversation=${conversation._id}`,
+            });
+            await notification.populate("sender", "name profilePicture");
+            req.io?.to(recipientId).emit("new_notification", { notification });
+        } catch (notificationError) {
+            console.error("Invitation sent, but notification failed:", notificationError);
+        }
+
+        res.status(201).json({ success: true, data: messageData });
+    } catch (error) {
+        next(error);
+    }
+};
