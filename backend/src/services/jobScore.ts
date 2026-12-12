@@ -7,7 +7,7 @@ export type MatchProfile = {
     bio?: string;
     educations?: readonly { degree?: string; institution?: string }[];
     location?: string;
-    jobPreferences?: { preferredLocation?: string; jobType?: string; expectedSalary?: number };
+    jobPreferences?: { preferredLocation?: string; jobType?: string; workMode?: string; expectedSalary?: number };
 };
 
 export type MatchJob = {
@@ -174,6 +174,15 @@ export function scoreJob(user: MatchProfile, job: MatchJob) {
         totalWeight += 0.1;
         weightedScore += (typeMatches ? 1 : 0.1) * 0.1;
         if (typeMatches) reasons.push("Matches your preferred job type");
+    }
+
+    const preferredWorkMode = normalize(user.jobPreferences?.workMode).replace(/[\s_-]+/g, "");
+    const jobWorkMode = normalize(job.employmentMode).replace(/[\s_-]+/g, "");
+    if (preferredWorkMode && preferredWorkMode !== "any" && jobWorkMode) {
+        const modeMatches = preferredWorkMode === jobWorkMode;
+        totalWeight += 0.1;
+        weightedScore += (modeMatches ? 1 : 0.2) * 0.1;
+        if (modeMatches) reasons.push("Matches your preferred work arrangement");
     }
 
     const expectedSalary = Number(user.jobPreferences?.expectedSalary);

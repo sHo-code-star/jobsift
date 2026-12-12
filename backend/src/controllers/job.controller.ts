@@ -9,7 +9,7 @@ import Job from "../models/job.model";
 import JobCategory from "../models/jobCategory.model";
 import User from "../models/user.model";
 import customError from "../utils/customError";
-import { jobReviewStatus, publishedJobFilter } from "../utils/jobVisibility";
+import { jobReviewStatus, openJobFilter, publishedJobFilter } from "../utils/jobVisibility";
 import { getPagination } from "../utils/pagination";
 
 // "fulltime", "Full-time" and "full time" are the same job type: compare
@@ -49,17 +49,18 @@ export const getJobFilterOptions = async (
     try {
         const countBy = (field: string) =>
             Job.aggregate<{ _id: unknown; count: number }>([
-                { $match: publishedJobFilter },
+                { $match: openJobFilter() },
                 { $unwind: `$${field}` },
                 { $match: { [field]: { $nin: [null, ""] } } },
                 { $group: { _id: `$${field}`, count: { $sum: 1 } } },
                 { $sort: { count: -1, _id: 1 } },
             ]);
 
-        const [rawJobTypes, experienceLevels, categoryCounts] = await Promise.all([
+        const [rawJobTypes, experienceLevels, categoryCounts, rawEmploymentModes] = await Promise.all([
             countBy("jobType"),
             countBy("experienceLevel"),
             countBy("jobCategory"),
+            countBy("employmentMode"),
         ]);
 
         const categories = await JobCategory.find({
@@ -75,6 +76,7 @@ export const getJobFilterOptions = async (
             success: true,
             data: {
                 jobTypes: mergeSpellings(rawJobTypes),
+                employmentModes: mergeSpellings(rawEmploymentModes),
                 experienceLevels: experienceLevels.map((l) => ({
                     value: String(l._id),
                     count: l.count,
@@ -289,6 +291,39 @@ export const createJobController = async (
     }
 };
 
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Live search suggestions: distinct job titles or locations of open jobs that
+// contain what the user has typed so far.
+export const getJobSuggestions = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    try {
+        const query = String(req.query.q ?? "").trim().slice(0, 60);
+        const field = req.query.field === "location" ? "location" : "title";
+        if (query.length < 2) {
+            return res.status(200).json({ success: true, data: [] });
+        }
+
+        const rows = await Job.aggregate<{ _id: string; count: number }>([
+            { $match: { ...openJobFilter(), [field]: { $regex: escapeRegex(query), $options: "i" } } },
+            { $group: { _id: { $trim: { input: `$${field}` } }, count: { $sum: 1 } } },
+            { $match: { _id: { $nin: [null, ""] } } },
+            { $sort: { count: -1, _id: 1 } },
+            { $limit: 8 },
+        ]);
+
+        res.status(200).json({
+            success: true,
+            data: rows.map((row) => ({ value: row._id, count: row.count })),
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
 export const getAllJobsController = async (
     req: Request,
     res: Response,
@@ -297,17 +332,17 @@ export const getAllJobsController = async (
     try {
         const { page, limit, skip } = getPagination(req.query, 10);
 
-        const filter: any = { ...publishedJobFilter };
+        const filter: any = openJobFilter();
 
         if (req.query.title) {
             filter.$or = [
-                { title: { $regex: req.query.title, $options: "i" } },
-                { description: { $regex: req.query.title, $options: "i" } },
+                { title: { $regex: escapeRegex(String(req.query.title)), $options: "i" } },
+                { description: { $regex: escapeRegex(String(req.query.title)), $options: "i" } },
             ];
         }
 
         if (req.query.location) {
-            filter.location = { $regex: req.query.location, $options: "i" };
+            filter.location = { $regex: escapeRegex(String(req.query.location)), $options: "i" };
         }
 
         if (req.query.jobCategory) {
@@ -320,6 +355,10 @@ export const getAllJobsController = async (
 
         if (req.query.experienceLevel) {
             filter.experienceLevel = req.query.experienceLevel;
+        }
+
+        if (req.query.employmentMode) {
+            filter.employmentMode = looseMatch(req.query.employmentMode);
         }
 
         const [jobs, total] = await Promise.all([
@@ -384,8 +423,8 @@ export const getFeaturedJobs = async (
         const { page, limit, skip } = getPagination(req.query, 10);
 
         const [jobs, total] = await Promise.all([
-            Job.find({ ...publishedJobFilter, isFeatured: true }).select("-applicants").skip(skip).limit(limit),
-            Job.countDocuments({ ...publishedJobFilter, isFeatured: true }),
+            Job.find({ ...openJobFilter(), isFeatured: true }).select("-applicants").sort({ createdAt: -1 }).skip(skip).limit(limit),
+            Job.countDocuments({ ...openJobFilter(), isFeatured: true }),
         ]);
 
         res.status(200).json({
@@ -438,12 +477,12 @@ export const getRecruiterJobsController = async (
 
         if (req.query.title) {
             filter.$or = [
-                { title: { $regex: req.query.title, $options: "i" } },
-                { description: { $regex: req.query.title, $options: "i" } },
+                { title: { $regex: escapeRegex(String(req.query.title)), $options: "i" } },
+                { description: { $regex: escapeRegex(String(req.query.title)), $options: "i" } },
             ];
         }
         if (req.query.location) {
-            filter.location = { $regex: req.query.location, $options: "i" };
+            filter.location = { $regex: escapeRegex(String(req.query.location)), $options: "i" };
         }
         if (req.query.jobCategory) {
             filter.jobCategory = req.query.jobCategory;
@@ -670,15 +709,21 @@ export const toggleBookmarkController = async (
         }
 
         const user = await User.findById(authUser._id);
-        const job = await Job.findOne({ _id: jobId, ...publishedJobFilter });
-
-        if (!user || !job) {
-            return next(customError(404, "User or Job not found"));
+        if (!user) {
+            return next(customError(404, "User not found"));
         }
 
         const alreadyBookmarked = (user.savedJobs ?? []).some(
-            (item) => item.jobId.toString() === jobId
+            (item) => item.jobId?.toString() === jobId
         );
+
+        // Saving needs a live job; removing must still work after a job closes.
+        if (!alreadyBookmarked) {
+            const job = await Job.exists({ _id: jobId, ...publishedJobFilter });
+            if (!job) {
+                return next(customError(404, "This job is no longer available"));
+            }
+        }
 
         if (alreadyBookmarked) {
             await Promise.all([

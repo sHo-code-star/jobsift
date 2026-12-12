@@ -44,7 +44,7 @@ export const matchJobsController = async (
             skills: Boolean(user.skills?.length),
             experience: Boolean(user.experience),
             location: Boolean(user.location || user.jobPreferences?.preferredLocation),
-            preferences: Boolean(user.jobPreferences?.jobType || user.jobPreferences?.expectedSalary),
+            preferences: Boolean(user.jobPreferences?.jobType || user.jobPreferences?.workMode || user.jobPreferences?.expectedSalary),
             background: Boolean(user.about || user.bio || user.educations?.length),
         };
         const signalLabels: Record<keyof typeof profileSignals, string> = {

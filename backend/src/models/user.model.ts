@@ -68,6 +68,10 @@ const userSchema = new Schema<IUserDocument, UserModel>(
                 type: String,
                 enum: ["full-time", "part-time", "contract", "internship"],
             },
+            workMode: {
+                type: String,
+                enum: ["Remote", "Hybrid", "Onsite", "Any"],
+            },
             preferredLocation: String,
             expectedSalary: Number,
         },

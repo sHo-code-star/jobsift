@@ -30,6 +30,7 @@ interface IUser {
     lastSeen?: Date;
     jobPreferences?: {
         jobType?: "full-time" | "part-time" | "contract" | "internship";
+        workMode?: "Remote" | "Hybrid" | "Onsite" | "Any";
         preferredLocation?: string;
         expectedSalary?: number;
     };
