@@ -11,6 +11,8 @@ import {
     getJobSuggestions,
     getJobByIdController,
     getRecruiterJobsController,
+    getTopCandidatesController,
+    inviteCandidateController,
     getRecruiterJobForEdit,
     toggleBookmarkController,
     updateApplicationStatusController,
@@ -44,6 +46,8 @@ jobRouter.get("/get-featured", optionalAuthentication, getFeaturedJobs);
 jobRouter.get("/filter-options", getJobFilterOptions);
 jobRouter.get("/suggestions", getJobSuggestions);
 jobRouter.get("/recruiter/:recruiterId", setAuthorization, authecticationMiddleware, getRecruiterJobsController);
+jobRouter.get("/:jobId/top-candidates", setAuthorization, authecticationMiddleware, getTopCandidatesController);
+jobRouter.post("/:jobId/invite/:candidateId", setAuthorization, authecticationMiddleware, inviteCandidateController);
 jobRouter.get("/my-applications", setAuthorization, authecticationMiddleware, getMyApplicationsController);
 jobRouter.patch(
     "/:jobId/applicants/:applicationId/status",

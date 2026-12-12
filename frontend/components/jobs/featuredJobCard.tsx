@@ -23,6 +23,7 @@ import { Card, CardContent, CardTitle } from "../ui/card";
 import RecruiterApplicantsDialog from "./recruiterApplicantsDialog";
 import Tag from "./tag";
 import JobMatchSummary from "./jobMatchSummary";
+import TopCandidatesDialog from "./topCandidatesDialog";
 
 const FeaturedJobCard = ({
     featuredJobs,
@@ -192,6 +193,9 @@ const FeaturedJobCard = ({
                                     <Tag type={featuredJobs.employmentMode} />
                                 )}
                             </div>
+                            {managedJob && (featuredJobs?.status ?? "published") === "published" && (
+                                <TopCandidatesDialog job={{ _id: featuredJobs._id, title: featuredJobs.title }} />
+                            )}
                             {managedJob && (
                                 <RecruiterApplicantsDialog
                                     job={{
@@ -216,7 +220,7 @@ const FeaturedJobCard = ({
                             </ul>
                         )}
                         {typeof featuredJobs.matchPercent === "number" && (
-                            <div className="mt-3"><JobMatchSummary match={featuredJobs} /></div>
+                            <div className="mt-3"><JobMatchSummary match={featuredJobs} compact /></div>
                         )}
                     </div>
                 </div>

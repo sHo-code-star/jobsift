@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import Skill from "../src/models/skill.model";
 import User from "../src/models/user.model";
 import { app, createAccount, createPublishedJob, request, signIn } from "./helpers";
 
@@ -47,6 +48,10 @@ describe("job search", () => {
         const locations = await request(app).get("/job/suggestions?field=location&q=syl");
         expect(locations.body.data).toEqual([{ value: "Sylhet", count: 1 }]);
 
+        await createPublishedJob(recruiter, { title: "Driver", location: "sylhet" });
+        const merged = await request(app).get("/job/suggestions?field=location&q=syl");
+        expect(merged.body.data).toEqual([{ value: "Sylhet", count: 2 }]);
+
         const tooShort = await request(app).get("/job/suggestions?q=s");
         expect(tooShort.body.data).toEqual([]);
     });
@@ -84,5 +89,31 @@ describe("bookmarks", () => {
 
         const res = await agent.post(`/job/bookmark/${job._id}`);
         expect(res.status).toBe(404);
+    });
+});
+
+describe("top candidates for a job", () => {
+    it("ranks open-to-work candidates for the recruiter who owns the job", async () => {
+        const recruiter = await createAccount("recruiter");
+        const other = await createAccount("recruiter");
+        await createAccount("candidate", { name: "Strong Fit", skills: ["Sales", "Negotiation"], location: "Dhaka", isAvailableForHire: true });
+        await createAccount("candidate", { name: "Weak Fit", skills: ["Welding"], location: "Khulna", isAvailableForHire: true });
+        await createAccount("candidate", { name: "Not Looking", skills: ["Sales", "Negotiation"], isAvailableForHire: false });
+        const skills = await Skill.create([{ name: "Sales" }, { name: "Negotiation" }]);
+        const job = await createPublishedJob(recruiter, {
+            title: "Sales Executive", location: "Dhaka", description: "Sales and negotiation",
+            skillsRequired: skills.map((skill) => skill._id),
+        });
+
+        const owner = await signIn(recruiter.email);
+        const res = await owner.get(`/job/${job._id}/top-candidates`);
+        expect(res.status).toBe(200);
+        const names = res.body.data.map((c: { name: string }) => c.name);
+        expect(names[0]).toBe("Strong Fit");
+        expect(names).not.toContain("Not Looking");
+        expect(res.body.data[0]).toHaveProperty("matchFactors");
+
+        const stranger = await signIn(other.email);
+        expect((await stranger.get(`/job/${job._id}/top-candidates`)).status).toBe(404);
     });
 });

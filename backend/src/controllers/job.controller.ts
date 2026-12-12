@@ -3,10 +3,11 @@ import { Types } from "mongoose";
 import { IUserDocument } from "../models/model-types/userTypes";
 import { flushApplicationUpdates } from "../services/applicationUpdates";
 import { notifyAdmins, notifyUser } from "../services/notify";
-import { MatchJob, scoreJob } from "../services/jobScore";
+import { MatchJob, MatchProfile, scoreJob } from "../services/jobScore";
 import Company from "../models/company.model";
 import Job from "../models/job.model";
 import JobCategory from "../models/jobCategory.model";
+import Notification from "../models/notification.model";
 import User from "../models/user.model";
 import customError from "../utils/customError";
 import { jobReviewStatus, openJobFilter, publishedJobFilter } from "../utils/jobVisibility";
@@ -312,17 +313,21 @@ export const getJobSuggestions = async (
             return res.status(200).json({ success: true, data: [] });
         }
 
-        const rows = await Job.aggregate<{ _id: string; count: number }>([
+        const rows = await Job.aggregate<{ _id: string; value: string; count: number }>([
             { $match: { ...openJobFilter(), [field]: { $regex: escapeRegex(query), $options: "i" } } },
-            { $group: { _id: { $trim: { input: `$${field}` } }, count: { $sum: 1 } } },
-            { $match: { _id: { $nin: [null, ""] } } },
+            // Group case-insensitively ("Sylhet" and "sylhet" are one place) and show the most common spelling.
+            { $project: { value: { $trim: { input: `$${field}` } } } },
+            { $match: { value: { $nin: [null, ""] } } },
+            { $group: { _id: { value: "$value", key: { $toLower: "$value" } }, count: { $sum: 1 } } },
+            { $sort: { count: -1, "_id.value": 1 } },
+            { $group: { _id: "$_id.key", value: { $first: "$_id.value" }, count: { $sum: "$count" } } },
             { $sort: { count: -1, _id: 1 } },
             { $limit: 8 },
         ]);
 
         res.status(200).json({
             success: true,
-            data: rows.map((row) => ({ value: row._id, count: row.count })),
+            data: rows.map((row) => ({ value: row.value, count: row.count })),
         });
     } catch (err) {
         next(err);
@@ -1072,5 +1077,100 @@ export const applyJobController = async (
         });
     } catch (error) {
         next(error);
+    }
+};
+
+/**
+ * Best-matching candidates for one of the recruiter's jobs, from everyone who is
+ * open to work (not only people who applied), ranked by the same match score.
+ */
+export const getTopCandidatesController = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    try {
+        const authUser = req.user as unknown as AuthenticatedRecruiter | undefined;
+        if (!authUser?._id) return next(customError(401, "Authentication required"));
+        if (authUser.role !== "recruiter") return next(customError(403, "Recruiter account required"));
+        const { jobId } = req.params;
+        if (!Types.ObjectId.isValid(String(jobId))) return next(customError(400, "Invalid job"));
+
+        const job = await Job.findOne({ _id: jobId, recruiter: authUser._id }).select("-bookmarkedBy").lean();
+        if (!job) return next(customError(404, "Job not found"));
+        const [scoringJob] = await jobsWithScoringFields([job]);
+        const appliedIds = new Set((job.applicants ?? []).map((applicant: { candidateId?: unknown }) => String(applicant.candidateId)));
+
+        const candidates = await User.find({
+            role: "candidate",
+            isAvailableForHire: true,
+            isVerified: true,
+            isBlocked: { $ne: true },
+            isDeleted: { $ne: true },
+        })
+            .select("name profilePicture skills experience location bio about educations jobPreferences isIdentityVerified")
+            .limit(500)
+            .lean();
+
+        const ranked = candidates
+            .map((candidate) => {
+                const match = scoreJob(candidate as unknown as MatchProfile, scoringJob);
+                return {
+                    _id: candidate._id,
+                    name: candidate.name,
+                    profilePicture: candidate.profilePicture,
+                    location: candidate.location,
+                    experience: candidate.experience,
+                    isIdentityVerified: Boolean(candidate.isIdentityVerified),
+                    hasApplied: appliedIds.has(String(candidate._id)),
+                    ...match,
+                };
+            })
+            .filter((candidate) => candidate.matchPercent >= 30)
+            .sort((a, b) => b.matchPercent - a.matchPercent)
+            .slice(0, 10);
+
+        res.status(200).json({ success: true, data: ranked });
+    } catch (err) {
+        next(err);
+    }
+};
+
+
+/** A recruiter invites a well-matched candidate to apply (one invitation per job). */
+export const inviteCandidateController = async (
+    req: Request & { io?: any },
+    res: Response,
+    next: NextFunction
+) => {
+    try {
+        const authUser = req.user as unknown as AuthenticatedRecruiter & { name?: string } | undefined;
+        if (!authUser?._id) return next(customError(401, "Authentication required"));
+        if (authUser.role !== "recruiter") return next(customError(403, "Recruiter account required"));
+        const { jobId, candidateId } = req.params;
+        if (!Types.ObjectId.isValid(String(jobId)) || !Types.ObjectId.isValid(String(candidateId))) {
+            return next(customError(400, "Invalid job or candidate"));
+        }
+        const [job, candidate] = await Promise.all([
+            Job.findOne({ _id: jobId, recruiter: authUser._id, ...publishedJobFilter }).select("title").lean(),
+            User.findOne({ _id: candidateId, role: "candidate", isDeleted: { $ne: true }, isBlocked: { $ne: true } }).select("_id").lean(),
+        ]);
+        if (!job) return next(customError(404, "Only your published jobs can be shared"));
+        if (!candidate) return next(customError(404, "Candidate not found"));
+
+        const link = `/job/${jobId}`;
+        if (await Notification.exists({ recipient: candidateId, sender: authUser._id, link })) {
+            return next(customError(409, "You already invited this candidate to this job"));
+        }
+        await notifyUser(req.io, {
+            recipient: candidateId,
+            sender: authUser._id,
+            type: "job",
+            message: `${authUser.name || "A recruiter"} thinks you'd be a great fit for "${job.title}" and invited you to apply.`,
+            link,
+        });
+        res.status(200).json({ success: true, message: "Invitation sent" });
+    } catch (err) {
+        next(err);
     }
 };
