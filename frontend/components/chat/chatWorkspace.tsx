@@ -54,6 +54,7 @@ export default function ChatWorkspace() {
     const [socketConnected, setSocketConnected] = useState(false);
     const [socketError, setSocketError] = useState(false);
     const bottomRef = useRef<HTMLDivElement>(null);
+    const messagesRef = useRef<HTMLDivElement>(null);
     const typingTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
     const typingSendTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
     const typingStopTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -183,7 +184,11 @@ export default function ChatWorkspace() {
         };
     }, [selectedId, socket, user?._id]);
 
-    useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, selectedId]);
+    // Scroll only the message list, never the whole page.
+    useEffect(() => {
+        const list = messagesRef.current;
+        if (list) list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
+    }, [messages, selectedId, typing]);
 
     const sendMessage = async (event?: FormEvent) => {
         event?.preventDefault();
@@ -266,7 +271,7 @@ export default function ChatWorkspace() {
                         <div className="flex shrink-0 items-center gap-2"><span className={`hidden rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex ${selectedConversation.status === "open" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>{selectedConversation.status === "open" ? "Open" : "Ended"}</span>{isRecruiter && <Button type="button" variant="outline" disabled={updatingStatus} onClick={() => void changeStatus(selectedConversation.status === "open" ? "closed" : "open")} className={`h-9 rounded-lg px-3 text-xs font-semibold ${selectedConversation.status === "open" ? "border-rose-200 text-rose-700 hover:bg-rose-50" : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"}`}>{updatingStatus ? <LoaderCircle className="h-4 w-4 animate-spin" /> : selectedConversation.status === "open" ? <><X className="mr-1.5 h-3.5 w-3.5" />End conversation</> : <><Check className="mr-1.5 h-3.5 w-3.5" />Reopen</>}</Button>}</div>
                     </header>
 
-                    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-[#f8f9fc] px-4 py-5 sm:px-7">
+                    <div ref={messagesRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-[#f8f9fc] px-4 py-5 sm:px-7">
                         <div className="mx-auto mb-5 flex max-w-lg items-start gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs leading-5 text-slate-500"><LockKeyhole className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" /><span>This conversation is private and about <strong className="font-semibold text-slate-700">{typeof selectedConversation.job === "object" ? selectedConversation.job.title : "this job application"}</strong>.</span></div>
                         {loadingMessages ? <div className="grid flex-1 place-items-center"><LoaderCircle className="h-5 w-5 animate-spin text-violet-700" /></div> : messages.length ? <div className="mt-auto space-y-3">{messages.map((message) => {
                             const ownMessage = idOf(message.sender) === String(user?._id);

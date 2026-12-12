@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/state/store";
-import { CalendarDays, Check, ChevronDown, ExternalLink, FileText, LoaderCircle, Mail, MapPin, MessageCircle, Search, UserRound } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, ExternalLink, FileText, LoaderCircle, Mail, MapPin, MessageCircle, Search, UserRound, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import JobMatchSummary from "./jobMatchSummary";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -69,8 +69,9 @@ export default function RecruiterApplicantsDialog({
         : (b.matchPercent ?? -1) - (a.matchPercent ?? -1)
     ), [applicants, filter, query, order]);
 
-    const updateStatus = async (applicant: Applicant) => {
-        const draft = drafts[applicant._id];
+    const updateStatus = async (applicant: Applicant, status?: Stage) => {
+        const saved = drafts[applicant._id] ?? (status ? { status: applicant.status ?? "applied", note: applicant.statusNote ?? "" } : undefined);
+        const draft = saved && status ? { ...saved, status } : saved;
         if (!draft || draft.status === applicant.status || !stages.includes(draft.status as Stage)) return;
         setSavingId(applicant._id);
         try {
@@ -174,6 +175,7 @@ export default function RecruiterApplicantsDialog({
                                 <div className="mt-4 flex flex-wrap gap-2">
                                     {applicant.resume && <a href={applicant.resume} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:border-violet-200 hover:text-violet-700"><FileText className="h-4 w-4" />View resume <ExternalLink className="h-3 w-3" /></a>}
                                     <Button type="button" disabled={startingChatId === applicant._id} onClick={() => void startConversation(applicant)} className="h-9 rounded-lg bg-violet-700 px-3 text-xs font-semibold hover:bg-violet-800">{startingChatId === applicant._id ? <LoaderCircle className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <MessageCircle className="mr-1.5 h-3.5 w-3.5" />}Start conversation</Button>
+                                    {applicant.status === "rejected" ? <span className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-rose-50 px-3 text-xs font-semibold text-rose-700"><UserX className="h-3.5 w-3.5" />Not selected</span> : <Button type="button" variant="outline" disabled={savingId === applicant._id} onClick={() => { if (window.confirm(`Reject ${getCandidate(applicant)?.name || "this candidate"}? They'll be notified that they weren't selected.`)) void updateStatus(applicant, "rejected"); }} className="h-9 rounded-lg border-rose-200 px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50 hover:text-rose-800"><UserX className="mr-1.5 h-3.5 w-3.5" />Reject</Button>}
                                     {applicant.coverLetter && <details className="group min-w-0 flex-1 basis-full rounded-xl border border-slate-100 bg-slate-50"><summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-xs font-semibold text-slate-700"><span>Cover letter</span><ChevronDown className="h-4 w-4 transition group-open:rotate-180" /></summary><p className="whitespace-pre-wrap break-words border-t border-slate-100 px-3 py-3 text-sm leading-6 text-slate-600">{applicant.coverLetter}</p></details>}
                                 </div>
 
