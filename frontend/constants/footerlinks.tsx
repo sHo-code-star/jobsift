@@ -19,7 +19,7 @@ export const footerNavigation = {
     ],
     legal: [
         { name: "Terms of service", href: "#" },
-        { name: "Privacy policy", href: "#" },
+        { name: "Privacy policy", href: "/privacy" },
         { name: "License", href: "#" },
     ],
     social: [
