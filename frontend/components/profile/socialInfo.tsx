@@ -162,8 +162,8 @@ const SocialInfo = () => {
                                 <CustomInput
                                     label="Profile URL"
                                     name="url"
-                                    placeholder="https://instagram.com/username"
-                                    type="url"
+                                    placeholder="linkedin.com/in/username"
+                                    type="text" inputMode="url" autoCapitalize="none" spellCheck={false}
                                     id={`socialLink-${i}`}
                                     onChange={(e) => handleChangeSocial(i, e)}
                                     value={item.url}

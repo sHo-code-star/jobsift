@@ -11,6 +11,7 @@ import Session from "../models/session.model";
 import User from "../models/user.model";
 import EmailTemplates from "../services/email-template";
 import customError from "../utils/customError";
+import { toWebUrl } from "../utils/webUrl";
 import { requireActiveAccount } from "../utils/accountAccess";
 import generateTokens from "../utils/generateTokens";
 import {
@@ -65,17 +66,13 @@ export const createUser = async (
                 return;
             }
 
-            const website = typeof companyDetails.website === "string"
+            const rawWebsite = typeof companyDetails.website === "string"
                 ? companyDetails.website.trim()
                 : "";
-            if (website) {
-                try {
-                    const parsedWebsite = new URL(website);
-                    if (!["http:", "https:"].includes(parsedWebsite.protocol)) throw new Error();
-                } catch {
-                    next(customError(400, "Please provide a valid company website URL"));
-                    return;
-                }
+            const website = rawWebsite ? toWebUrl(rawWebsite) : "";
+            if (rawWebsite && !website) {
+                next(customError(400, "Please provide a valid company website, like example.com"));
+                return;
             }
 
             const escapedCompanyName = companyName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -510,24 +507,33 @@ export const updateSocialLinks = async (
         const user = req.user as { _id?: string };
         const { socialLinks } = req.body;
 
-        console.log(socialLinks);
-
         if (!user || !user._id) {
             next(customError(404, "User not found"));
             return;
         }
 
-        if (!socialLinks) {
+        if (!Array.isArray(socialLinks)) {
             next(customError(400, "Invalid social links data"));
             return;
+        }
+        // Accept links typed without https:// (e.g. linkedin.com/in/name).
+        const cleanLinks = [];
+        for (const link of socialLinks as { platform?: unknown; url?: unknown }[]) {
+            if (!link || typeof link.url !== "string" || !link.url.trim()) continue;
+            const url = toWebUrl(link.url);
+            if (!url) {
+                next(customError(400, `"${String(link.url).slice(0, 80)}" isn't a valid link`));
+                return;
+            }
+            cleanLinks.push({ platform: link.platform, url });
         }
 
         const updatedUser = await User.findByIdAndUpdate(
             user._id,
             {
-                socialLinks,
+                socialLinks: cleanLinks,
             },
-            { new: true }
+            { new: true, runValidators: true }
         ).select("-password");
 
         if (!updatedUser) {

@@ -8,13 +8,37 @@ export const maxDuration = 60;
 
 type Context = { params: Promise<{ path: string[] }> };
 
+// Behind Hostinger's proxy the app sees its internal address, so compare the
+// browser's Origin host with the public host the proxy forwarded as well.
+function isSameSite(origin: string, request: NextRequest) {
+    let originHost: string;
+    try {
+        originHost = new URL(origin).host.toLowerCase();
+    } catch {
+        return false;
+    }
+    const hosts = new Set<string>([request.nextUrl.host.toLowerCase()]);
+    for (const header of ["x-forwarded-host", "host"]) {
+        const value = request.headers.get(header);
+        if (value) value.split(",").forEach((host) => hosts.add(host.trim().toLowerCase()));
+    }
+    for (const url of [process.env.FRONTEND_URL, process.env.NEXT_PUBLIC_SITE_URL, "https://jobsift.revexstudio.tech"]) {
+        try {
+            if (url) hosts.add(new URL(url).host.toLowerCase());
+        } catch {
+            // Ignore a malformed setting.
+        }
+    }
+    return hosts.has(originHost);
+}
+
 async function forward(request: NextRequest, context: Context) {
     const { path } = await context.params;
     if (path.some((segment) => segment === "." || segment === "..")) {
         return Response.json({ success: false, message: "Invalid API path" }, { status: 400 });
     }
     const origin = request.headers.get("origin");
-    if (!["GET", "HEAD"].includes(request.method) && origin && origin !== request.nextUrl.origin) {
+    if (!["GET", "HEAD"].includes(request.method) && origin && !isSameSite(origin, request)) {
         return Response.json({ success: false, message: "Request origin is not allowed" }, { status: 403 });
     }
     try {

@@ -62,7 +62,7 @@ const CertificationsInfoForm = () => {
                                 value={item.issuer} onChange={(e) => change(i, e)} />
                             <CustomInput type="text" id={`cert-year-${i}`} name="year" label="Year"
                                 placeholder="e.g. 2025" value={item.year} onChange={(e) => change(i, e)} />
-                            <CustomInput type="url" id={`cert-link-${i}`} name="link" label="Credential link (optional)"
+                            <CustomInput type="text" inputMode="url" autoCapitalize="none" spellCheck={false} id={`cert-link-${i}`} name="link" label="Credential link (optional)"
                                 placeholder="https://..." value={item.link} onChange={(e) => change(i, e)} />
                         </div>
                         <Button onClick={() => update(items.filter((_, idx) => idx !== i))} variant="destructive" aria-label="Remove certificate">

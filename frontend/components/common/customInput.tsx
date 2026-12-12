@@ -14,6 +14,9 @@ type CustomInputProps = {
     value?: string;
     defaultValue?: string;
     required?: boolean;
+    inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
+    autoCapitalize?: string;
+    spellCheck?: boolean;
     /** Values offered as you type; any other text is still allowed. */
     suggestions?: readonly string[];
 };

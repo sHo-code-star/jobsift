@@ -81,7 +81,7 @@ export function MeetingInviteButton({ conversationId, candidateName }: { convers
                     </div>
                     <div>
                         <label className="text-xs font-semibold text-slate-600">Google Meet link
-                            <input type="url" name="url" required placeholder="https://meet.google.com/abc-defg-hij" className={inputClass} />
+                            <input type="text" inputMode="url" autoCapitalize="none" spellCheck={false} name="url" required placeholder="https://meet.google.com/abc-defg-hij" className={inputClass} />
                         </label>
                         <a href="https://meet.google.com/new" target="_blank" rel="noreferrer"
                             className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-violet-700 hover:underline">

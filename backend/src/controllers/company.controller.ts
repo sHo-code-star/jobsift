@@ -3,17 +3,13 @@ import { Types } from "mongoose";
 import Company from "../models/company.model";
 import User from "../models/user.model";
 import customError from "../utils/customError";
+import { toWebUrl } from "../utils/webUrl";
 
 const normalizeUrl = (value: unknown, label: string) => {
     if (value == null || value === "") return "";
-    if (typeof value !== "string") throw customError(400, `${label} must be a valid URL`);
-    try {
-        const url = new URL(value.trim());
-        if (!['http:', 'https:'].includes(url.protocol)) throw new Error();
-        return url.toString();
-    } catch {
-        throw customError(400, `${label} must be a valid http or https URL`);
-    }
+    const url = toWebUrl(value);
+    if (!url) throw customError(400, `${label} must be a valid link, like example.com`);
+    return url;
 };
 
 const normalizeCompanyFields = (body: Record<string, any>) => {

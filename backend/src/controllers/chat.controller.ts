@@ -6,6 +6,7 @@ import Message from "../models/message.model";
 import Notification from "../models/notification.model";
 import User from "../models/user.model";
 import customError from "../utils/customError";
+import { toWebUrl } from "../utils/webUrl";
 
 interface ChatRequest extends Request {
     io?: any;
@@ -228,7 +229,7 @@ export const sendMeetingInviteController = async (req: ChatRequest, res: Respons
         };
         let meetingUrl: URL;
         try {
-            meetingUrl = new URL(String(url ?? "").trim());
+            meetingUrl = new URL(toWebUrl(url) ?? "");
         } catch {
             return next(customError(400, "Paste a valid meeting link, e.g. a Google Meet link"));
         }

@@ -19,8 +19,13 @@ import { useAuthStore } from "@/state/store";
 import { Avatar } from "@radix-ui/react-avatar";
 import Link from "next/link";
 import {
+    BadgeCheck,
+    Building2,
     BriefcaseBusiness,
     Camera,
+    ChevronRight,
+    Plus,
+    ShieldCheck,
     Edit,
     Eye,
     FileText,
@@ -61,6 +66,7 @@ const Page = () => {
     const [imageLoading, setImageLoading] = useState<boolean>(false);
 
     const [skillInput, setSkillInput] = useState<string>("");
+    const isRecruiter = user?.role === "recruiter";
 
     const handleImageUpload = async (e: FormEvent) => {
         const target = e.target as HTMLInputElement;
@@ -193,9 +199,13 @@ const Page = () => {
         <div className="mx-auto w-full max-w-6xl space-y-6 pb-10">
             <div className="flex flex-col gap-4 rounded-3xl border border-violet-100 bg-gradient-to-r from-violet-50 via-white to-indigo-50 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
                 <div>
-                    <p className="text-sm font-semibold text-violet-700">Your professional presence</p>
-                    <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">Edit your profile</h1>
-                    <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Keep your details, experience, and preferences up to date so your profile makes a strong first impression.</p>
+                    <p className="text-sm font-semibold text-violet-700">{isRecruiter ? "Recruiter profile" : "Your professional presence"}</p>
+                    <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">{isRecruiter ? "Edit your recruiter profile" : "Edit your profile"}</h1>
+                    <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+                        {isRecruiter
+                            ? "Candidates see this next to your job posts and messages. A clear role, photo and contact details build trust and get more replies."
+                            : "Keep your details, experience, and preferences up to date so your profile makes a strong first impression."}
+                    </p>
                 </div>
                 {user?._id && (
                     <Link
@@ -230,7 +240,7 @@ const Page = () => {
                                 </Avatar>
                                 <div className="min-w-0 flex-1">
                                     <h2 className="text-base font-semibold text-slate-900">Profile photo</h2>
-                                    <p className="mt-1 text-sm leading-5 text-slate-500">Use a clear, professional photo so people can recognize you.</p>
+                                    <p className="mt-1 text-sm leading-5 text-slate-500">{isRecruiter ? "A real photo of you helps candidates trust your job posts and messages." : "Use a clear, professional photo so people can recognize you."}</p>
                                     <Label className="mt-4 inline-flex h-10 w-fit cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700">
                                         {imageLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
                                         {imageLoading ? "Uploading…" : "Change photo"}
@@ -255,7 +265,7 @@ const Page = () => {
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-3">
                                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-700"><UserRound className="h-5 w-5" /></div>
-                                    <div><CardTitle className="text-base">Personal information</CardTitle><p className="mt-1 text-sm text-slate-500">How people can reach and recognize you</p></div>
+                                    <div><CardTitle className="text-base">{isRecruiter ? "Recruiter details" : "Personal information"}</CardTitle><p className="mt-1 text-sm text-slate-500">{isRecruiter ? "Who you are and how candidates can reach you" : "How people can reach and recognize you"}</p></div>
                                 </div>
                                 <Button
                                     variant="outline"
@@ -273,9 +283,9 @@ const Page = () => {
                             <CustomInput
                                 type="text"
                                 id="bio"
-                                label="Tagline"
+                                label={isRecruiter ? "Your role" : "Tagline"}
                                 name="bio"
-                                placeholder="Full-stack Dev"
+                                placeholder={isRecruiter ? "e.g. HR Manager, Talent Acquisition Lead" : "Full-stack Dev"}
                                 className="mb-5 w-full sm:max-w-md"
                                 defaultValue={user?.bio}
                                 onChange={(e) =>
@@ -317,7 +327,7 @@ const Page = () => {
                                 <CustomInput
                                     type="text"
                                     id="edit-location"
-                                    label="Location"
+                                    label={isRecruiter ? "Office location" : "Location"}
                                     placeholder="Sylhet"
                                     name="location"
                                     defaultValue={user?.location}
@@ -331,8 +341,8 @@ const Page = () => {
                                 <CustomInput
                                     type="text"
                                     id="edit-experience"
-                                    label="Experience"
-                                    placeholder="5 years +"
+                                    label={isRecruiter ? "Years in hiring" : "Experience"}
+                                    placeholder={isRecruiter ? "e.g. 3 years" : "5 years +"}
                                     name="experience"
                                     defaultValue={user?.experience}
                                     onChange={(e) =>
@@ -363,7 +373,8 @@ const Page = () => {
                         )}
                     </Card>
 
-                    {/* job preferences */}
+                    {/* job preferences (candidates only) */}
+                    {!isRecruiter && (
                     <Card className="rounded-2xl border-slate-200 shadow-sm shadow-slate-900/[0.03]">
                         <CardHeader className="px-5 pb-3 sm:px-6">
                             <div className="flex items-center justify-between">
@@ -486,12 +497,14 @@ const Page = () => {
                         )}
                     </Card>
 
+                    )}
+
                     {/* about + skills */}
                     <Card className="rounded-2xl border-slate-200 shadow-sm shadow-slate-900/[0.03]">
                         <CardHeader className="px-5 pb-3 sm:px-6">
                             <div className="flex items-center gap-3">
                                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><FileText className="h-5 w-5" /></div>
-                                <div><CardTitle className="text-base">About & skills</CardTitle><p className="mt-1 text-sm text-slate-500">Tell your story and highlight what you do best</p></div>
+                                <div><CardTitle className="text-base">{isRecruiter ? "Hiring focus" : "About & skills"}</CardTitle><p className="mt-1 text-sm text-slate-500">{isRecruiter ? "What you look for in candidates and how you hire" : "Tell your story and highlight what you do best"}</p></div>
                             </div>
                         </CardHeader>
                         <CardContent className="px-5 sm:px-6">
@@ -502,21 +515,21 @@ const Page = () => {
 
                             <form onSubmit={handleAddSkill} className="mt-6 rounded-2xl bg-slate-50 p-4">
                                 <div className="mb-3">
-                                    <h3 className="text-sm font-semibold text-slate-900">Skills</h3>
-                                    <p className="mt-1 text-xs text-slate-500">Add keywords that describe your strengths. Press Enter to add each one.</p>
+                                    <h3 className="text-sm font-semibold text-slate-900">{isRecruiter ? "Roles you hire for" : "Skills"}</h3>
+                                    <p className="mt-1 text-xs text-slate-500">{isRecruiter ? "Add the kinds of roles you usually recruit for. Press Enter to add each one." : "Add keywords that describe your strengths. Press Enter to add each one."}</p>
                                 </div>
                                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                                     <CustomInput
                                         type="text"
                                         id="skill"
                                         name="skill"
-                                        placeholder="e.g. Product design"
-                                        label="Add a skill"
+                                        placeholder={isRecruiter ? "e.g. Frontend developer" : "e.g. Product design"}
+                                        label={isRecruiter ? "Add a role" : "Add a skill"}
                                         className="w-full"
                                         value={skillInput}
                                         onChange={(e) => setSkillInput(e.target.value)}
                                     />
-                                    <Button type="submit" className="h-11 shrink-0 rounded-xl px-5">Add skill</Button>
+                                    <Button type="submit" className="h-11 shrink-0 rounded-xl px-5">{isRecruiter ? "Add role" : "Add skill"}</Button>
                                 </div>
                             </form>
 
@@ -566,11 +579,36 @@ const Page = () => {
                 </div>
                 <aside className="space-y-5 lg:sticky lg:top-20">
                     <ProfileCompleteIndicator />
+                    {isRecruiter && user?._id && (
+                        <Card className="rounded-2xl border-slate-200 shadow-sm shadow-slate-900/[0.03]">
+                            <CardContent className="space-y-1 px-3 py-3">
+                                <p className="px-2 pb-1 pt-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Your hiring workspace</p>
+                                {[
+                                    { href: `/profile/${user._id}#company-profile`, icon: Building2, title: "Company profile", text: "Logo, about, website and social links" },
+                                    { href: "/verify-identity", icon: user?.isIdentityVerified ? BadgeCheck : ShieldCheck, title: user?.isIdentityVerified ? "Verified recruiter" : "Get verified", text: user?.isIdentityVerified ? "Your documents are approved" : "Upload documents to earn the badge" },
+                                    { href: "/post-job", icon: Plus, title: "Post a job", text: "Publish a new opening" },
+                                ].map(({ href, icon: Icon, title, text }) => (
+                                    <Link key={title} href={href} className="flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-violet-50">
+                                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-700"><Icon className="h-4 w-4" /></span>
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block text-sm font-semibold text-slate-900">{title}</span>
+                                            <span className="block truncate text-xs text-slate-500">{text}</span>
+                                        </span>
+                                        <ChevronRight className="h-4 w-4 text-slate-400" />
+                                    </Link>
+                                ))}
+                            </CardContent>
+                        </Card>
+                    )}
                     <Card className="rounded-2xl border-violet-100 bg-gradient-to-br from-white to-violet-50/70 shadow-sm shadow-slate-900/[0.03]">
                         <CardContent className="px-5 py-5">
                             <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-violet-700 shadow-sm"><Eye className="h-5 w-5" /></div>
                             <h3 className="text-sm font-semibold text-slate-900">Make your profile count</h3>
-                            <p className="mt-1 text-sm leading-6 text-slate-500">A complete profile helps employers understand your experience and what you’re looking for.</p>
+                            <p className="mt-1 text-sm leading-6 text-slate-500">
+                                {isRecruiter
+                                    ? "Candidates are more likely to apply and reply when they can see who is hiring and which company you represent."
+                                    : "A complete profile helps employers understand your experience and what you’re looking for."}
+                            </p>
                         </CardContent>
                     </Card>
                 </aside>

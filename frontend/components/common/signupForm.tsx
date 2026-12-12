@@ -169,11 +169,11 @@ const SignupForm = () => {
                                     className="h-11 rounded-xl border-slate-200 bg-white px-3.5 text-sm"
                                 />
                                 <CustomInput
-                                    type="url"
+                                    type="text" inputMode="url" autoCapitalize="none" spellCheck={false}
                                     id="company-website"
                                     label="Company website"
                                     name="companyWebsite"
-                                    placeholder="https://example.com"
+                                    placeholder="example.com"
                                     className="h-11 rounded-xl border-slate-200 bg-white px-3.5 text-sm"
                                 />
                                 <CustomInput

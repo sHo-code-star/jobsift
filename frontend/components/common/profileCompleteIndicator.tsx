@@ -9,8 +9,19 @@ import { Sparkles } from "lucide-react";
 const ProfileCompleteIndicator = () => {
     const { user } = useAuthStore((state) => state);
 
-    // required fields
-    const requiredFields = [
+    const isRecruiter = user?.role === "recruiter";
+    // Recruiters are scored on what candidates need to trust them.
+    const recruiterFields = [
+        !!user?.bio,
+        !!user?.profilePicture,
+        !!user?.phone,
+        !!user?.location,
+        !!user?.about,
+        !!(user?.skills && user.skills.length > 0),
+        !!user?.company,
+        !!user?.isIdentityVerified,
+    ];
+    const candidateFields = [
         !!(user?.skills && user.skills.length > 0),
         !!user?.bio,
         !!user?.profilePicture,
@@ -22,6 +33,7 @@ const ProfileCompleteIndicator = () => {
         !!(user?.jobPreferences && Object.keys(user.jobPreferences).length > 0),
         !!user?.about,
     ];
+    const requiredFields = isRecruiter ? recruiterFields : candidateFields;
 
     const completedCount = requiredFields.filter(Boolean).length;
     const percentage = Math.round(
@@ -49,7 +61,9 @@ const ProfileCompleteIndicator = () => {
                 <p className="mt-3 text-xs leading-5 text-slate-500">
                     {percentage === 100
                         ? "Your profile is complete and ready to shine."
-                        : "Add your details, skills, and experience to make a stronger impression."}
+                        : isRecruiter
+                          ? "Add your role, photo, hiring focus and get verified so candidates trust your posts."
+                          : "Add your details, skills, and experience to make a stronger impression."}
                 </p>
             </CardContent>
         </Card>
