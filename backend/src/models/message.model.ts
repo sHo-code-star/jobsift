@@ -24,10 +24,11 @@ const messageSchema = new Schema(
             trim: true,
             maxlength: 4000,
         },
-        // "meeting" messages are video interview invitations sent by the recruiter.
+        // "meeting" messages are video interview invitations sent by the recruiter;
+        // "file" messages carry a privately stored attachment.
         kind: {
             type: String,
-            enum: ["text", "meeting"],
+            enum: ["text", "meeting", "file"],
             default: "text",
         },
         meeting: {
@@ -36,6 +37,17 @@ const messageSchema = new Schema(
                 startsAt: { type: Date, required: true },
                 durationMinutes: { type: Number, default: 30 },
                 note: { type: String, maxlength: 500 },
+            }, { _id: false }),
+            required: false,
+        },
+        attachment: {
+            type: new Schema({
+                publicId: { type: String, required: true },
+                resourceType: { type: String, required: true },
+                format: String,
+                name: { type: String, required: true, maxlength: 200 },
+                size: Number,
+                mimeType: String,
             }, { _id: false }),
             required: false,
         },

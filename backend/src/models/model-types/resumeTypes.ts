@@ -83,6 +83,7 @@ interface IResume {
             name?: string;
             position?: string;
             institute?: string;
+            relationship?: string;
             phone?: string;
             email?: string;
         }[];

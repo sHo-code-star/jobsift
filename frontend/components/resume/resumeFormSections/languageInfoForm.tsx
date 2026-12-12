@@ -5,8 +5,22 @@ import { debounce } from "@/utils/debounce";
 import { saveResume } from "@/utils/saveResume";
 import { Delete, Plus } from "lucide-react";
 import { useParams } from "next/navigation";
-import { useCallback } from "react";
+import { useMemo } from "react";
 import { toast } from "sonner";
+
+const commonLanguages = [
+    "Bangla", "English", "Hindi", "Urdu", "Arabic", "Chinese (Mandarin)", "Japanese",
+    "Korean", "French", "German", "Spanish", "Malay", "Turkish",
+];
+const languageLevels = ["Native", "Fluent", "Professional", "Conversational", "Basic"];
+// Older CVs stored other labels; show them as the closest level.
+const levelOf = (value?: string) => {
+    const text = (value ?? "").trim();
+    if (languageLevels.includes(text)) return text;
+    if (/native|bilingual/i.test(text)) return "Native";
+    if (/working/i.test(text)) return "Professional";
+    return "Professional";
+};
 
 const LanguageInfoForm = () => {
     const resumeData = useResumeData((state) => state);
@@ -14,19 +28,19 @@ const LanguageInfoForm = () => {
     const { setIsloading } = useSaveLoader((state) => state);
     const { resumeId } = useParams();
 
-    const debouncedSave = useCallback(
-        debounce(async (data: ResumeDataTypes) => {
+    const debouncedSave = useMemo(
+        () => debounce(async (data: ResumeDataTypes) => {
             setIsloading(true);
             try {
                 await saveResume(resumeId ?? "", data);
                 toast.success("Resume Updated");
-            } catch (error) {
+            } catch {
                 toast.error("Error while saving");
             } finally {
                 setIsloading(false);
             }
         }, 1500),
-        [resumeId]
+        [resumeId, setIsloading]
     );
 
     const addLangues = () => {
@@ -131,47 +145,37 @@ const LanguageInfoForm = () => {
         <>
             <div className="flex flex-col gap-3">
                 {resumeData.languages?.langs.map((l, i) => (
-                    <div key={i} className="flex items-end gap-5">
-                        <CustomInput
-                            label="Language"
-                            id="lng"
-                            type="text"
-                            name="title"
-                            placeholder="Enter a language"
-                            onChange={(e) => updateLanguages(i, e)}
-                            value={l.title}
-                        />
-                        <div className="w-auto">
-                            <label
-                                htmlFor="experience"
-                                className="mb-2 block text-sm font-medium text-foreground"
-                            >
-                                Select Proficiency
-                            </label>
-                            <select
-                                id="experience"
-                                name="experience"
-                                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-sm transition-colors placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    <div key={i} className="flex items-end gap-2">
+                        <div className="grid flex-1 gap-3 sm:grid-cols-[1fr_220px]">
+                            <CustomInput
+                                label="Language"
+                                id={`lang-${i}`}
+                                type="text"
+                                name="title"
+                                placeholder="e.g. Bangla, English"
+                                suggestions={commonLanguages}
                                 onChange={(e) => updateLanguages(i, e)}
-                                value={l.experience ?? "Professional"}
-                            >
-                                <option value="Professional">
-                                    Professional
-                                </option>
-                                <option value="Native or Bilingual">
-                                    Native or Bilingual
-                                </option>
-                                <option
-                                    value="Working Proficiency
-"
+                                value={l.title}
+                            />
+                            <div>
+                                <label htmlFor={`lang-level-${i}`} className="mb-2 block text-sm font-medium text-foreground">
+                                    Level
+                                </label>
+                                <select
+                                    id={`lang-level-${i}`}
+                                    name="experience"
+                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                                    onChange={(e) => updateLanguages(i, e)}
+                                    value={levelOf(l.experience)}
                                 >
-                                    Working Proficiency
-                                </option>
-                            </select>
+                                    {languageLevels.map((level) => <option key={level} value={level}>{level}</option>)}
+                                </select>
+                            </div>
                         </div>
                         <Button
                             variant="destructive"
                             className="cursor-pointer"
+                            aria-label="Remove language"
                             onClick={() => handleDeleteLanguages(i)}
                         >
                             <Delete />

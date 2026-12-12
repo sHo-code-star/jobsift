@@ -5,8 +5,13 @@ import { debounce } from "@/utils/debounce";
 import { saveResume } from "@/utils/saveResume";
 import { Plus, Trash } from "lucide-react";
 import { useParams } from "next/navigation";
-import { useCallback } from "react";
+import { useMemo } from "react";
 import { toast } from "sonner";
+
+const referenceRelationships = [
+    "Former manager", "Current manager", "Thesis supervisor", "Course teacher",
+    "Head of department", "Team lead", "Colleague", "Client", "Internship supervisor",
+];
 
 const ReferencesInfoForm = () => {
     const resumeData = useResumeData((state) => state);
@@ -15,19 +20,19 @@ const ReferencesInfoForm = () => {
     const { setIsloading } = useSaveLoader((state) => state);
     const { resumeId } = useParams();
 
-    const debouncedSave = useCallback(
-        debounce(async (data: ResumeDataTypes) => {
+    const debouncedSave = useMemo(
+        () => debounce(async (data: ResumeDataTypes) => {
             setIsloading(true);
             try {
                 await saveResume(resumeId ?? "", data);
                 toast.success("Resume Updated");
-            } catch (error) {
+            } catch {
                 toast.error("Error while saving");
             } finally {
                 setIsloading(false);
             }
         }, 1500),
-        [resumeId]
+        [resumeId, setIsloading]
     );
 
     const addReferences = () => {
@@ -41,6 +46,7 @@ const ReferencesInfoForm = () => {
                         name: "",
                         position: "",
                         institute: "",
+                        relationship: "",
                         phone: "",
                         email: "",
                     },
@@ -58,6 +64,7 @@ const ReferencesInfoForm = () => {
                         name: "",
                         position: "",
                         institute: "",
+                        relationship: "",
                         phone: "",
                         email: "",
                     },
@@ -83,6 +90,7 @@ const ReferencesInfoForm = () => {
                 name: "",
                 position: "",
                 institute: "",
+                relationship: "",
                 phone: "",
                 email: "",
             };
@@ -135,63 +143,28 @@ const ReferencesInfoForm = () => {
             <div className="flex flex-col gap-3">
                 {resumeData.references.items.map((v, i) => (
                     <div key={i} className="flex items-start gap-2">
-                        <div className="border p-3 rounded-md">
-                            <div className="flex text-end gap-4 mb-3">
-                                <CustomInput
-                                    type="text"
-                                    id="name"
-                                    name="name"
-                                    placeholder="Enter Reference name"
-                                    label="Name"
-                                    onChange={(e) => handleReferences(i, e)}
-                                    value={v.name}
-                                />
-
-                                <CustomInput
-                                    type="text"
-                                    id="institute"
-                                    name="institute"
-                                    placeholder="Enter your institute"
-                                    label="Institute/Company"
-                                    onChange={(e) => handleReferences(i, e)}
-                                    value={v.institute}
-                                />
-                                <CustomInput
-                                    type="text"
-                                    id="position"
-                                    name="position"
-                                    placeholder="Enter Reference position"
-                                    label="Position"
-                                    onChange={(e) => handleReferences(i, e)}
-                                    value={v.position}
-                                />
-                            </div>
-
-                            <CustomInput
-                                type="text"
-                                id="phone"
-                                name="phone"
-                                placeholder="phone"
-                                label="Phone"
-                                onChange={(e) => handleReferences(i, e)}
-                                value={v.phone ?? ""}
-                                className="mb-2"
-                            />
-                            <CustomInput
-                                type="text"
-                                id="email"
-                                name="email"
-                                placeholder="Email"
-                                label="Email"
-                                onChange={(e) => handleReferences(i, e)}
-                                value={v.email ?? ""}
-                            />
+                        <div className="grid flex-1 gap-3 rounded-md border p-3 sm:grid-cols-2">
+                            <CustomInput type="text" id={`ref-name-${i}`} name="name" label="Name"
+                                placeholder="e.g. Dr. Farhana Rahman" value={v.name ?? ""}
+                                onChange={(e) => handleReferences(i, e)} />
+                            <CustomInput type="text" id={`ref-position-${i}`} name="position" label="Designation"
+                                placeholder="e.g. Associate Professor, HR Manager" value={v.position ?? ""}
+                                onChange={(e) => handleReferences(i, e)} />
+                            <CustomInput type="text" id={`ref-institute-${i}`} name="institute" label="Organization"
+                                placeholder="e.g. Metropolitan University, BRAC Bank" value={v.institute ?? ""}
+                                onChange={(e) => handleReferences(i, e)} />
+                            <CustomInput type="text" id={`ref-relationship-${i}`} name="relationship" label="Relationship"
+                                placeholder="e.g. Thesis supervisor, Former manager" value={v.relationship ?? ""}
+                                suggestions={referenceRelationships}
+                                onChange={(e) => handleReferences(i, e)} />
+                            <CustomInput type="text" inputMode="tel" id={`ref-phone-${i}`} name="phone" label="Phone"
+                                placeholder="e.g. 01712-345678" value={v.phone ?? ""}
+                                onChange={(e) => handleReferences(i, e)} />
+                            <CustomInput type="email" id={`ref-email-${i}`} name="email" label="Email"
+                                placeholder="name@example.com" value={v.email ?? ""}
+                                onChange={(e) => handleReferences(i, e)} />
                         </div>
-                        <Button
-                            onClick={() => handleDelete(i)}
-                            variant="destructive"
-                            className="mb-2 "
-                        >
+                        <Button onClick={() => handleDelete(i)} variant="destructive" aria-label="Remove reference">
                             <Trash />
                         </Button>
                     </div>

@@ -7,6 +7,7 @@ import Notification from "../models/notification.model";
 import User from "../models/user.model";
 import customError from "../utils/customError";
 import { toWebUrl } from "../utils/webUrl";
+import { ChatAttachment, signedChatFileUrl, storeChatFile } from "../services/chatFiles";
 
 interface ChatRequest extends Request {
     io?: any;
@@ -284,6 +285,90 @@ export const sendMeetingInviteController = async (req: ChatRequest, res: Respons
         }
 
         res.status(201).json({ success: true, data: messageData });
+    } catch (error) {
+        next(error);
+    }
+};
+
+const formatSize = (bytes: number) => bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
+/** Either person in a conversation can send one file (CV, certificate, offer letter…). */
+export const sendChatFileController = async (req: ChatRequest, res: Response, next: NextFunction) => {
+    try {
+        const user = getChatUser(req);
+        if (!user?._id) return next(customError(401, "Authentication required"));
+        const file = req.file;
+        if (!file) return next(customError(400, "Choose a file to send"));
+
+        const conversation = await Conversation.findById(req.params.conversationId);
+        if (!conversation) return next(customError(404, "Conversation not found"));
+        const userId = String(user._id);
+        const isRecruiter = String(conversation.recruiter) === userId;
+        if (!isRecruiter && String(conversation.candidate) !== userId) {
+            return next(customError(403, "You are not part of this conversation"));
+        }
+        if (conversation.status !== "open") return next(customError(400, "This conversation is closed"));
+
+        const attachment = await storeChatFile(file, String(conversation._id));
+        const caption = typeof req.body?.content === "string" ? req.body.content.trim().slice(0, 1000) : "";
+        const recipientId = String(isRecruiter ? conversation.candidate : conversation.recruiter);
+        const message = await Message.create({
+            conversation: conversation._id,
+            sender: user._id,
+            receiver: recipientId,
+            content: caption || `📎 ${attachment.name} (${formatSize(attachment.size)})`,
+            kind: "file",
+            attachment,
+        });
+        conversation.lastMessage = `📎 ${attachment.name}`;
+        conversation.lastMessageAt = new Date();
+        await conversation.save();
+        await message.populate("sender", "name profilePicture");
+
+        const messageData = message.toObject();
+        req.io?.to(userId).emit("chat:message", messageData);
+        req.io?.to(recipientId).emit("chat:message", messageData);
+
+        try {
+            const notification = await Notification.create({
+                sender: user._id,
+                recipient: recipientId,
+                message: `${user.name || "Someone"} sent you a file: ${attachment.name}`,
+                type: "message",
+                link: `/profile/${recipientId}/messages?conversation=${conversation._id}`,
+            });
+            await notification.populate("sender", "name profilePicture");
+            req.io?.to(recipientId).emit("new_notification", { notification });
+        } catch (notificationError) {
+            console.error("File sent, but notification failed:", notificationError);
+        }
+
+        res.status(201).json({ success: true, data: messageData });
+    } catch (error) {
+        next(error);
+    }
+};
+
+/** Opens a chat file for the two people in the conversation only. */
+export const downloadChatFileController = async (req: ChatRequest, res: Response, next: NextFunction) => {
+    try {
+        const user = getChatUser(req);
+        if (!user?._id) return next(customError(401, "Authentication required"));
+        if (!Types.ObjectId.isValid(String(req.params.messageId))) return next(customError(404, "File not found"));
+        const message = await Message.findById(req.params.messageId).lean();
+        if (!message?.attachment) return next(customError(404, "File not found"));
+        const userId = String(user._id);
+        if (String(message.sender) !== userId && String(message.receiver) !== userId) {
+            return next(customError(403, "You can't open this file"));
+        }
+        const url = signedChatFileUrl(message.attachment as ChatAttachment);
+        if (req.query.format === "json") {
+            res.status(200).json({ success: true, data: { url, name: message.attachment.name } });
+            return;
+        }
+        res.redirect(302, url);
     } catch (error) {
         next(error);
     }

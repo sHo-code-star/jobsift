@@ -124,6 +124,7 @@ const resumeSchema = new Schema<IResumeDocument, ResumeModel>(
                     name: { type: String },
                     institute: { type: String },
                     position: { type: String },
+                    relationship: { type: String },
                     phone: { type: String },
                     email: { type: String },
                 },
