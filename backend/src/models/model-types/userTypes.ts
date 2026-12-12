@@ -28,6 +28,21 @@ interface IUser {
     isBlocked?: boolean;
     isOnline?: boolean;
     lastSeen?: Date;
+    identityVerification?: {
+        status: "pending" | "verified" | "rejected";
+        documents: {
+            kind: "nid" | "passport" | "driving-licence" | "trade-licence";
+            publicId: string;
+            resourceType?: string;
+            format?: string;
+            originalName?: string;
+            uploadedAt?: Date;
+        }[];
+        reason?: string;
+        submittedAt?: Date;
+        reviewedAt?: Date;
+    };
+    isIdentityVerified?: boolean;
     jobPreferences?: {
         jobType?: "full-time" | "part-time" | "contract" | "internship";
         workMode?: "Remote" | "Hybrid" | "Onsite" | "Any";

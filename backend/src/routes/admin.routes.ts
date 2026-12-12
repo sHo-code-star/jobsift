@@ -10,6 +10,7 @@ import Session from "../models/session.model";
 import { notifyAdmins, notifyUser } from "../services/notify";
 import customError from "../utils/customError";
 import { jobReviewStatus } from "../utils/jobVisibility";
+import { documentLabels, signedDocumentUrl, StoredDocument } from "../services/identityDocuments";
 
 const router = Router();
 router.use(setAuthorization, authentication);
@@ -62,7 +63,7 @@ router.use((req, res, next) => {
 });
 
 router.get("/dashboard", async (_req, res) => {
-    const [users, jobs, pendingVerifications] = await Promise.all([
+    const [users, jobs, pendingVerifications, pendingDocuments] = await Promise.all([
         User.countDocuments({ isDeleted: { $ne: true } }),
         Job.aggregate<{ _id: string; count: number; applications: number }>([
             { $group: {
@@ -74,6 +75,7 @@ router.get("/dashboard", async (_req, res) => {
         User.countDocuments({
             role: "recruiter", isDeleted: { $ne: true }, "recruiterVerification.status": "pending",
         }),
+        User.countDocuments({ isDeleted: { $ne: true }, "identityVerification.status": "pending" }),
     ]);
     const byStatus = { draft: 0, pending: 0, published: 0, rejected: 0 };
     let applications = 0;
@@ -81,7 +83,7 @@ router.get("/dashboard", async (_req, res) => {
         byStatus[job._id as keyof typeof byStatus] = job.count;
         applications += job.applications;
     }
-    res.json({ data: { users, applications, byStatus, pendingVerifications } });
+    res.json({ data: { users, applications, byStatus, pendingVerifications, pendingDocuments } });
 });
 
 const pendingJobs = { $or: [{ status: "pending" }, { status: null, isDraft: { $ne: true } }] };
@@ -389,6 +391,85 @@ router.patch("/users/:id/verification", async (req, res) => {
             ? "Your recruiter account has been verified."
             : `Your recruiter verification was not approved. Reason: ${reason.trim()}`,
         link: "/recruiter-verification",
+    });
+    res.json({ success: true });
+});
+
+// Legal documents waiting for (or past) review.
+router.get("/identity", async (req, res) => {
+    const status = ["pending", "verified", "rejected"].includes(String(req.query.status))
+        ? String(req.query.status)
+        : "pending";
+    const users = await User.find({ isDeleted: { $ne: true }, "identityVerification.status": status })
+        .select("name email role company createdAt +identityVerification")
+        .populate("company", "name")
+        .sort({ "identityVerification.submittedAt": 1 })
+        .limit(100)
+        .lean();
+    res.json({
+        data: users.map(({ identityVerification, ...user }) => ({
+            _id: user._id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            company: user.company,
+            status: identityVerification?.status,
+            reason: identityVerification?.reason,
+            submittedAt: identityVerification?.submittedAt,
+            documents: (identityVerification?.documents ?? []).map((document) => ({
+                kind: document.kind,
+                label: documentLabels[document.kind],
+            })),
+        })),
+    });
+});
+
+// Short-lived links for an admin to open one person's documents.
+router.get("/users/:id/identity", async (req, res) => {
+    if (!Types.ObjectId.isValid(req.params.id)) throw customError(400, "Invalid user");
+    const user = await User.findById(req.params.id).select("name role +identityVerification").lean();
+    if (!user?.identityVerification) throw customError(404, "No documents submitted");
+    res.json({
+        data: {
+            status: user.identityVerification.status,
+            documents: (user.identityVerification.documents ?? []).map((document) => ({
+                kind: document.kind,
+                label: documentLabels[document.kind],
+                originalName: document.originalName,
+                url: signedDocumentUrl(document as StoredDocument),
+            })),
+        },
+    });
+});
+
+router.patch("/users/:id/identity", async (req, res) => {
+    const { status, reason } = req.body;
+    if (!Types.ObjectId.isValid(req.params.id) || !["verified", "rejected"].includes(status)) {
+        throw customError(400, "A valid user and decision are required");
+    }
+    if (status === "rejected" && (typeof reason !== "string" || !reason.trim() || reason.length > 500)) {
+        throw customError(400, "Enter a rejection reason of up to 500 characters");
+    }
+    const result = await User.updateOne(
+        { _id: req.params.id, isDeleted: { $ne: true }, "identityVerification.status": "pending" },
+        {
+            $set: {
+                "identityVerification.status": status,
+                "identityVerification.reason": status === "rejected" ? reason.trim() : undefined,
+                "identityVerification.reviewedAt": new Date(),
+                isIdentityVerified: status === "verified",
+            },
+        }
+    );
+    if (!result.matchedCount) throw customError(409, "These documents are no longer waiting for review");
+    await notifyUser(req.io, {
+        recipient: req.params.id,
+        sender: account(req)?._id,
+        type: "system",
+        message: status === "verified"
+            ? "Your documents have been approved. Your account is now verified."
+            : `Your documents were not approved. Reason: ${reason.trim()}. Please upload them again.`,
+        link: "/verify-identity",
     });
     res.json({ success: true });
 });

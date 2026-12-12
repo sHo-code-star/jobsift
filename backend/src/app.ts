@@ -26,6 +26,7 @@ import notificationRouter from "./routes/notification.routes";
 import resumeRouter from "./routes/resume.routes";
 import analyzeRouter from "./routes/resumeAnalyze.route";
 import skillRouter from "./routes/skill.routes";
+import identityRouter from "./routes/identity.routes";
 import uploadRouter from "./routes/uploadResume.routes";
 import userRouter from "./routes/user.routes";
 import socketHandler from "./utils/socketHandler";
@@ -108,6 +109,7 @@ app.use((req: any, res, next) => {
 
 app.use("/auth", userRouter);
 app.use("/admin", adminRouter);
+app.use("/identity", identityRouter);
 app.use("/job-category", jobCategoryRouter);
 app.use("/skill", skillRouter);
 app.use("/job", jobRouter);

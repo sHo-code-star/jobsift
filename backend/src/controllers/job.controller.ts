@@ -10,6 +10,7 @@ import JobCategory from "../models/jobCategory.model";
 import User from "../models/user.model";
 import customError from "../utils/customError";
 import { jobReviewStatus, openJobFilter, publishedJobFilter } from "../utils/jobVisibility";
+import { hasSubmittedDocuments } from "../services/identityDocuments";
 import { getPagination } from "../utils/pagination";
 
 // "fulltime", "Full-time" and "full time" are the same job type: compare
@@ -208,6 +209,10 @@ export const createJobController = async (
             tags,
         } = req.body;
         const draft = isDraft !== false;
+        // Drafts are fine, but a job can't go out for review until legal documents are submitted.
+        if (!draft && !(await hasSubmittedDocuments(authUser._id))) {
+            return next(customError(403, "Upload your NID, passport or driving licence and your trade licence before posting jobs. Go to Identity verification in your account menu."));
+        }
         const jobTitle = typeof title === "string" ? title.trim() : "";
         const descriptionText = typeof description === "string"
             ? description.replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ").trim()
@@ -404,10 +409,15 @@ export const getJobByIdController = async (
             return next(customError(404, "Job not found"));
         }
 
+        // Candidates see a badge when the recruiter's legal documents are approved.
+        const recruiter = job.recruiter
+            ? await User.findById(job.recruiter).select("isIdentityVerified").lean()
+            : null;
+
         res.status(200).json({
             success: true,
             message: "Job fetched successfully",
-            data: (await jobResults([job], req))[0],
+            data: { ...(await jobResults([job], req))[0], recruiterVerified: Boolean(recruiter?.isIdentityVerified) },
         });
     } catch (err) {
         next(err);
@@ -584,6 +594,9 @@ export const updateJobController = async (
         const nextIsDraft = updates.isDraft === undefined
             ? jobReviewStatus(existingJob) === "draft"
             : updates.isDraft === true;
+        if (jobReviewStatus(existingJob) === "draft" && !nextIsDraft && !(await hasSubmittedDocuments(authUser._id))) {
+            return next(customError(403, "Upload your NID, passport or driving licence and your trade licence before posting jobs. Go to Identity verification in your account menu."));
+        }
         const nextCompanyId = updates.company ?? existingJob.company;
         if (nextCompanyId) {
             if (!Types.ObjectId.isValid(nextCompanyId)) return next(customError(400, "Invalid company"));
@@ -968,6 +981,9 @@ export const applyJobController = async (
         }
         if (authUser.role !== "candidate") {
             return next(customError(403, "Only candidate accounts can apply for jobs"));
+        }
+        if (!(await hasSubmittedDocuments(authUser._id))) {
+            return next(customError(403, "Upload your NID, passport or driving licence before applying. Go to Identity verification in your account menu."));
         }
 
         if (!jobId) {

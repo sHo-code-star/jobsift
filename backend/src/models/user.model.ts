@@ -7,6 +7,12 @@ function removePassword(_document: unknown, value: Record<string, unknown>) {
     return value;
 }
 
+// API responses never include private document references.
+function publicUser(document: unknown, value: Record<string, unknown>) {
+    delete value.identityVerification;
+    return removePassword(document, value);
+}
+
 const userSchema = new Schema<IUserDocument, UserModel>(
     {
         name: String,
@@ -33,6 +39,26 @@ const userSchema = new Schema<IUserDocument, UserModel>(
             }, { _id: false }),
             select: false,
         },
+        // Legal documents reviewed by an admin. Hidden unless explicitly selected.
+        identityVerification: {
+            type: new Schema({
+                status: { type: String, enum: ["pending", "verified", "rejected"], required: true },
+                documents: [new Schema({
+                    kind: { type: String, enum: ["nid", "passport", "driving-licence", "trade-licence"], required: true },
+                    publicId: { type: String, required: true },
+                    resourceType: String,
+                    format: String,
+                    originalName: String,
+                    uploadedAt: Date,
+                }, { _id: false })],
+                reason: String,
+                submittedAt: Date,
+                reviewedAt: Date,
+            }, { _id: false }),
+            select: false,
+        },
+        // Public badge: set when an admin approves the legal documents.
+        isIdentityVerified: { type: Boolean, default: false },
         company: { type: Schema.Types.ObjectId, ref: "Company" },
         isOAuthUser: {
             type: Boolean,
@@ -126,7 +152,7 @@ const userSchema = new Schema<IUserDocument, UserModel>(
     },
     {
         timestamps: true,
-        toJSON: { transform: removePassword },
+        toJSON: { transform: publicUser },
         toObject: { transform: removePassword },
     }
 );

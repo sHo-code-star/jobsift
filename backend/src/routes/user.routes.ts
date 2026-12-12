@@ -1,3 +1,4 @@
+import { optionalDocumentUpload } from "../services/identityDocuments";
 import { Request, Response, Router } from "express";
 import passport from "passport";
 import { FRONTEND_URL } from "../config/env";
@@ -24,7 +25,7 @@ import generateTokens from "../utils/generateTokens";
 import setTokenCookies from "../utils/setTokenCookies";
 const userRouter = Router();
 
-userRouter.post("/create-user", createUser);
+userRouter.post("/create-user", optionalDocumentUpload, createUser);
 userRouter.post(
     "/login",
 

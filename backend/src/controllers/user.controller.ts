@@ -1,3 +1,4 @@
+import { hasDocumentFiles, storeIdentityDocuments } from "../services/identityDocuments";
 import bcrypt from "bcrypt";
 import { error } from "console";
 import { NextFunction, Request, RequestHandler, Response } from "express";
@@ -26,7 +27,16 @@ export const createUser = async (
     next: NextFunction
 ) => {
     try {
-        const { role, name, email, password, company: companyDetails } = req.body;
+        const { role, name, email, password } = req.body;
+        // Multipart sign-ups (with documents) send the company as a JSON string.
+        let companyDetails = req.body.company;
+        if (typeof companyDetails === "string") {
+            try {
+                companyDetails = JSON.parse(companyDetails);
+            } catch {
+                companyDetails = undefined;
+            }
+        }
 
         // Validate the input
         if (!role || !name || !email || !password) {
@@ -83,9 +93,15 @@ export const createUser = async (
             companyId = company._id;
         }
 
+        // Legal documents uploaded with the sign-up go straight to admin review.
+        const documents = hasDocumentFiles(req) ? await storeIdentityDocuments(req, role) : undefined;
+
         await sendOtp(email);
         // Create a new user
         const newUser = new User({
+            ...(documents ? {
+                identityVerification: { status: "pending", documents, submittedAt: new Date() },
+            } : {}),
             name,
             email,
             password,
