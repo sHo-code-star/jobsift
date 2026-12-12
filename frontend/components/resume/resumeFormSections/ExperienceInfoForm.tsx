@@ -1,4 +1,5 @@
 import CustomInput from "@/components/common/customInput";
+import { positionSuggestions } from "@/constants/resumeSuggestions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -174,8 +175,9 @@ const ExperienceInfoForm = () => {
                                     type="text"
                                     id="position"
                                     name="position"
-                                    placeholder="Enter your position"
+                                    placeholder="e.g. Sales Executive, Teacher"
                                     label="Position"
+                                    suggestions={positionSuggestions}
                                     onChange={(e) => handleExperience(i, e)}
                                     value={v.position}
                                 />
@@ -183,8 +185,8 @@ const ExperienceInfoForm = () => {
                                     type="text"
                                     id="institute"
                                     name="institute"
-                                    placeholder="Enter your institute"
-                                    label="Institute/Company"
+                                    placeholder="Company or organisation"
+                                    label="Company / organisation"
                                     onChange={(e) => handleExperience(i, e)}
                                     value={v.institute}
                                 />
@@ -259,7 +261,7 @@ const ExperienceInfoForm = () => {
                                 id="achivments"
                                 name="achivments"
                                 placeholder="Enter your Major achivments (comma separeted)"
-                                label="Achivments"
+                                label="Achievements"
                                 onChange={(e) => handleExperience(i, e)}
                                 value={v.achivments ?? ""}
                             />

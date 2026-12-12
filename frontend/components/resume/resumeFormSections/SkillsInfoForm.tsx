@@ -97,7 +97,7 @@ const SkillsInfoForm = () => {
                         type="text"
                         id="skill"
                         name="skill"
-                        placeholder="Enter your skills"
+                        placeholder="e.g. Communication, MS Excel, Sales, React"
                         label="Skill"
                         className="w-full"
                         value={skills.skill}

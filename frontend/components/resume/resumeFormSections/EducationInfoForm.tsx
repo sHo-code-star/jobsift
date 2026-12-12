@@ -1,4 +1,5 @@
 import CustomInput from "@/components/common/customInput";
+import { degreeSuggestions, universitySuggestions } from "@/constants/resumeSuggestions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -173,8 +174,9 @@ const EducationInfoForm = () => {
                                     type="text"
                                     id="degree"
                                     name="degree"
-                                    placeholder="Enter your degree"
+                                    placeholder="e.g. SSC, HSC, BSc in CSE, BBA"
                                     label="Degree"
+                                    suggestions={degreeSuggestions}
                                     onChange={(e) => handleEducations(i, e)}
                                     value={v.degree}
                                 />
@@ -182,8 +184,9 @@ const EducationInfoForm = () => {
                                     type="text"
                                     id="university"
                                     name="university"
-                                    placeholder="Enter your University"
-                                    label="University"
+                                    placeholder="School, college or university"
+                                    label="Institution"
+                                    suggestions={universitySuggestions}
                                     onChange={(e) => handleEducations(i, e)}
                                     value={v.university}
                                 />
@@ -256,8 +259,8 @@ const EducationInfoForm = () => {
                                 type="text"
                                 id="courses"
                                 name="courses"
-                                placeholder="Enter your Major courses (comma separeted)"
-                                label="Courses"
+                                placeholder="Major, group or result, e.g. Science, GPA 5.00"
+                                label="Major / group / result (optional)"
                                 onChange={(e) => handleEducations(i, e)}
                                 value={v.courses ?? ""}
                             />
@@ -279,7 +282,7 @@ const EducationInfoForm = () => {
                     className="cursor-pointer"
                 >
                     <Plus />
-                    Add Eduations
+                    Add education
                 </Button>
             </div>
         </>

@@ -1,4 +1,5 @@
 "use client";
+import { useId } from "react";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 
@@ -13,9 +14,12 @@ type CustomInputProps = {
     value?: string;
     defaultValue?: string;
     required?: boolean;
+    /** Values offered as you type; any other text is still allowed. */
+    suggestions?: readonly string[];
 };
 
-function CustomInput({ id, label, ...props }: CustomInputProps) {
+function CustomInput({ id, label, suggestions, ...props }: CustomInputProps) {
+    const listId = `${useId()}-options`;
     return (
         <div className="grid gap-2 w-full">
             {label && (
@@ -24,7 +28,20 @@ function CustomInput({ id, label, ...props }: CustomInputProps) {
                 </Label>
             )}
 
-            <Input id={id} className="border rounded-md p-2" {...props} />
+            <Input
+                id={id}
+                className="border rounded-md p-2"
+                list={suggestions?.length ? listId : undefined}
+                autoComplete={suggestions?.length ? "off" : undefined}
+                {...props}
+            />
+            {suggestions?.length ? (
+                <datalist id={listId}>
+                    {suggestions.map((option) => (
+                        <option key={option} value={option} />
+                    ))}
+                </datalist>
+            ) : null}
         </div>
     );
 }

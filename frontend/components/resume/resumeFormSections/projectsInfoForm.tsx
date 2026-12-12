@@ -141,7 +141,7 @@ const ProjectInfoForm = () => {
                                 type="text"
                                 id="title"
                                 name="title"
-                                placeholder="Enter Project title"
+                                placeholder="Project, campaign or portfolio piece"
                                 label="Title"
                                 onChange={(e) => handleProjects(i, e)}
                                 value={v.title}
@@ -158,7 +158,7 @@ const ProjectInfoForm = () => {
                                 <textarea
                                     id="description"
                                     name="description"
-                                    placeholder="Enter Project description"
+                                    placeholder="What you did and the result"
                                     onChange={(e) => handleProjects(i, e)}
                                     value={v.description}
                                     className="border rounded-md p-2 w-full my-2"
@@ -170,8 +170,8 @@ const ProjectInfoForm = () => {
                                 type="text"
                                 id="livelink"
                                 name="livelink"
-                                placeholder="Provide live project link"
-                                label="Live Link"
+                                placeholder="Link to see it (optional)"
+                                label="Link"
                                 onChange={(e) => handleProjects(i, e)}
                                 value={v.livelink ?? ""}
                                 className="mb-2"
@@ -180,8 +180,8 @@ const ProjectInfoForm = () => {
                                 type="text"
                                 id="codelink"
                                 name="codelink"
-                                placeholder="Enter github link"
-                                label="Code Link"
+                                placeholder="GitHub, Behance, Drive… (optional)"
+                                label="Second link"
                                 onChange={(e) => handleProjects(i, e)}
                                 value={v.codelink ?? ""}
                             />
