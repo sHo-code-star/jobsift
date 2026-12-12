@@ -1,11 +1,13 @@
 import LinkendInSvg from "@/lib/LogoProvider/linkendInSvg";
 import { Building2, Globe, MapPin } from "lucide-react";
+import VerifiedCompanyBadge from "./verifiedCompanyBadge";
 import Link from "next/link";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 
 type CompanyInfo = {
     _id?: string;
+    hasVerifiedBadge?: boolean;
     name?: string;
     description?: string;
     industry?: string;
@@ -63,6 +65,7 @@ const CompanyInfoCard = ({ company }: { company: CompanyInfo }) => {
                                 {company.name}
                             </CardTitle>
                         )}
+                        {company.hasVerifiedBadge && <VerifiedCompanyBadge className="mt-2" />}
                     </div>
                 </div>
             </CardHeader>

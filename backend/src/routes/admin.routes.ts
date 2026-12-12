@@ -3,6 +3,7 @@ import { convert } from "html-to-text";
 import { FilterQuery, Types } from "mongoose";
 import authentication from "../middlewares/authentication.middleware";
 import setAuthorization from "../middlewares/setAuthorization.middleware";
+import Company from "../models/company.model";
 import Job from "../models/job.model";
 import { IUserDocument } from "../models/model-types/userTypes";
 import User from "../models/user.model";
@@ -450,7 +451,35 @@ router.patch("/users/:id/identity", async (req, res) => {
     if (status === "rejected" && (typeof reason !== "string" || !reason.trim() || reason.length > 500)) {
         throw customError(400, "Enter a rejection reason of up to 500 characters");
     }
-    const reviewed = await User.findById(req.params.id).select("role +identityVerification").lean();
+    const reviewed = await User.findById(req.params.id).select("role company +identityVerification").lean();
+
+    // Rejecting a trade licence added later only removes the licence: the recruiter
+    // keeps their approved ID, company ID card and Verified badge.
+    if (status === "rejected" && reviewed?.identityVerification?.status === "pending" && reviewed.identityVerification.licenceOnlyReview) {
+        await User.updateOne(
+            { _id: req.params.id },
+            {
+                $pull: { "identityVerification.documents": { kind: "trade-licence" } },
+                $set: {
+                    "identityVerification.status": "verified",
+                    "identityVerification.reason": reason.trim(),
+                    "identityVerification.reviewedAt": new Date(),
+                    "identityVerification.licenceOnlyReview": false,
+                    hasTradeLicence: false,
+                },
+            }
+        );
+        await notifyUser(req.io, {
+            recipient: req.params.id,
+            sender: account(req)?._id,
+            type: "system",
+            message: `Your trade licence was not approved. Reason: ${reason.trim()}. You can upload it again.`,
+            link: "/verify-identity",
+        });
+        res.json({ success: true });
+        return;
+    }
+
     const hasTradeLicence = (reviewed?.identityVerification?.documents ?? []).some((document) => document.kind === "trade-licence");
     const result = await User.updateOne(
         { _id: req.params.id, isDeleted: { $ne: true }, "identityVerification.status": "pending" },
@@ -459,21 +488,26 @@ router.patch("/users/:id/identity", async (req, res) => {
                 "identityVerification.status": status,
                 "identityVerification.reason": status === "rejected" ? reason.trim() : undefined,
                 "identityVerification.reviewedAt": new Date(),
+                "identityVerification.licenceOnlyReview": false,
                 isIdentityVerified: status === "verified",
                 hasTradeLicence,
-                // Recruiters only get the public badge when a trade licence was approved.
-                hasVerifiedBadge: earnsVerifiedBadge(reviewed?.role, status === "verified", hasTradeLicence),
+                hasVerifiedBadge: earnsVerifiedBadge(status === "verified"),
             },
         }
     );
     if (!result.matchedCount) throw customError(409, "These documents are no longer waiting for review");
+    // An approved trade licence verifies the recruiter's company.
+    const companyVerified = status === "verified" && reviewed?.role === "recruiter" && hasTradeLicence && Boolean(reviewed?.company);
+    if (companyVerified) await Company.updateOne({ _id: reviewed!.company }, { $set: { hasVerifiedBadge: true } });
     await notifyUser(req.io, {
         recipient: req.params.id,
         sender: account(req)?._id,
         type: "system",
         message: status === "verified"
-            ? reviewed?.role === "recruiter" && !hasTradeLicence
-                ? "Your ID has been approved. Add your company's trade licence to get the Verified badge."
+            ? reviewed?.role === "recruiter"
+                ? companyVerified
+                    ? "Your documents have been approved. You and your company now show the Verified badge."
+                    : "Your documents have been approved and you now show the Verified badge. Add your company's trade licence to verify your company too."
                 : "Your documents have been approved. Your account is now verified."
             : `Your documents were not approved. Reason: ${reason.trim()}. Please upload them again.`,
         link: "/verify-identity",

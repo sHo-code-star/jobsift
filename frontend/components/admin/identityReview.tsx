@@ -97,7 +97,7 @@ export default function IdentityReview({ revision, onChanged }: { revision: numb
                         <ShieldCheck className="h-5 w-5 text-violet-700" /> Legal documents
                     </h2>
                     <p className="mt-1 text-sm text-slate-500">
-                        Check each ID (and trade licence for recruiters), then approve or reject. Links expire after 10 minutes.
+                        Check each ID (recruiters also send a company ID card, and may add a trade licence that verifies their company), then approve or reject. Links expire after 10 minutes.
                     </p>
                 </div>
                 <div className="flex gap-1 rounded-xl bg-slate-50 p-1">

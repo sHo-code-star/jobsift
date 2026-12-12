@@ -15,6 +15,7 @@ type Verification = {
     submittedAt?: string;
     hasTradeLicence?: boolean;
     hasVerifiedBadge?: boolean;
+    companyVerified?: boolean;
     documents: { kind: string; label: string }[];
 };
 
@@ -76,7 +77,7 @@ export default function VerifyIdentityPage() {
                     <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">Identity verification</h1>
                     <p className="mt-2 text-sm leading-6 text-slate-500">
                         {isRecruiter
-                            ? "Recruiters upload a photo ID to post jobs and hire. Adding your company's trade licence is optional, and it earns you the Verified badge once an admin approves it."
+                            ? "Recruiters upload a photo ID and their company ID card. Once an admin approves them, you get the Verified badge. Adding your company's trade licence is optional, and it gives your company profile a Verified company badge."
                             : "Candidates upload a photo ID (NID, passport or driving licence). You can apply for jobs once an admin approves it."}{" "}
                         Only JobSift admins can see your documents.
                     </p>
@@ -93,17 +94,17 @@ export default function VerifyIdentityPage() {
                 {verification && (
                     <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
                         {verification.status === "verified" && (
-                            <StatusRow icon={<BadgeCheck className="h-5 w-5" />} tone="emerald" title={isRecruiter && !verification.hasVerifiedBadge ? "ID approved" : "Verified"}
+                            <StatusRow icon={<BadgeCheck className="h-5 w-5" />} tone="emerald" title="Verified"
                                 text={isRecruiter
-                                    ? verification.hasVerifiedBadge
-                                        ? "Your ID and trade licence are approved. Your profile and job posts show the Verified badge."
-                                        : "Your ID is approved, so you can post jobs and hire. Add your trade licence below to get the Verified badge."
+                                    ? verification.companyVerified
+                                        ? "Your documents and trade licence are approved. You show the Verified badge and your company shows the Verified company badge."
+                                        : `Your documents are approved and you show the Verified badge.${verification.reason && !verification.hasTradeLicence ? ` Your trade licence wasn't approved: ${verification.reason}.` : ""} Add your company's trade licence below to verify your company too.`
                                     : "Your documents are approved. You can apply for jobs."} />
                         )}
                         {verification.status === "pending" && (
                             <StatusRow icon={<Clock3 className="h-5 w-5" />} tone="amber" title="Waiting for review"
                                 text={isRecruiter
-                                    ? `Your documents are with an admin. You can already post jobs and hire while you wait.${verification.hasTradeLicence ? " You'll get the Verified badge once your trade licence is approved." : ""}`
+                                    ? `Your documents are with an admin. You can already post jobs and hire while you wait.${verification.hasTradeLicence ? " Your company gets the Verified company badge once the trade licence is approved." : ""}`
                                     : "Your document is with an admin. You can apply for jobs as soon as it's approved."} />
                         )}
                         {verification.status === "rejected" && (
@@ -112,7 +113,7 @@ export default function VerifyIdentityPage() {
                         )}
                         {verification.status === "unsubmitted" && (
                             <StatusRow icon={<ShieldCheck className="h-5 w-5" />} tone="violet" title="Not submitted yet"
-                                text={isRecruiter ? "Upload your photo ID to start posting jobs." : "Upload your ID. Once an admin approves it, you can apply for jobs."} />
+                                text={isRecruiter ? "Upload your photo ID and company ID card to start posting jobs." : "Upload your ID. Once an admin approves it, you can apply for jobs."} />
                         )}
 
                         {verification.documents.length > 0 && !canUpload && (
@@ -125,7 +126,7 @@ export default function VerifyIdentityPage() {
                             </ul>
                         )}
 
-                        {isRecruiter && !canUpload && !verification.hasTradeLicence && (
+                        {isRecruiter && !canUpload && !verification.hasTradeLicence && !verification.companyVerified && (
                             <form className="mt-5 space-y-3 rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4" onSubmit={submit}>
                                 <label className="grid gap-2 text-sm font-medium text-slate-800">
                                     <span>Add your trade licence <span className="font-normal text-slate-400">(optional)</span></span>
@@ -156,14 +157,20 @@ export default function VerifyIdentityPage() {
                                         <input type="file" name="identityDocument" required
                                             accept="image/jpeg,image/png,image/webp,application/pdf" className={fileInputClass} />
                                     </label>
-                                    {isRecruiter && (
+                                    {isRecruiter && (<>
+                                        <label className="grid gap-2 text-sm font-medium text-slate-800 sm:col-span-2">
+                                            Company ID card
+                                            <input type="file" name="companyIdCard" required
+                                                accept="image/jpeg,image/png,image/webp,application/pdf" className={fileInputClass} />
+                                            <span className="text-xs font-normal text-slate-500">The staff ID card your company gave you. With your photo ID, it gets you the Verified badge.</span>
+                                        </label>
                                         <label className="grid gap-2 text-sm font-medium text-slate-800 sm:col-span-2">
                                             <span>Trade licence <span className="font-normal text-slate-400">(optional)</span></span>
                                             <input type="file" name="tradeLicence"
                                                 accept="image/jpeg,image/png,image/webp,application/pdf" className={fileInputClass} />
                                             <TradeLicenceNote />
                                         </label>
-                                    )}
+                                    </>)}
                                 </div>
                                 <p className="text-xs text-slate-400">JPG, PNG, WebP or PDF, up to 5 MB each.</p>
                                 <Button type="submit" disabled={saving} className="h-11 rounded-xl bg-violet-700 px-5 hover:bg-violet-800">
@@ -206,7 +213,7 @@ function TradeLicenceNote() {
     return (
         <span className="flex items-start gap-1.5 text-xs font-normal leading-5 text-emerald-700">
             <BadgeCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            Submit your trade licence to get a Verified badge on your profile and job posts. Posting jobs and hiring work without it.
+            Submit your company&apos;s trade licence to get a Verified company badge on your company profile and job posts. Posting jobs and hiring work without it.
         </span>
     );
 }

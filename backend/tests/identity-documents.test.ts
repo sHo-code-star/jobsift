@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import cloudinary from "../src/config/cloudinary";
+import Company from "../src/models/company.model";
 import User from "../src/models/user.model";
 import { app, createAccount, createPublishedJob, jobBody, request, signIn } from "./helpers";
 
@@ -56,59 +57,65 @@ describe("legal documents", () => {
         expect(draft.status).toBeLessThan(300);
     });
 
-    it("lets a recruiter post with just an ID; the badge needs an approved trade licence", async () => {
+    it("verifies a recruiter with an ID and company ID card; the trade licence verifies the company", async () => {
         const recruiter = await createAccount("recruiter", { identityVerification: undefined });
         const admin = await createAccount("admin");
         const agent = await signIn(recruiter.email);
         const adminAgent = await signIn(admin.email);
 
-        // The trade licence is optional.
-        const idOnly = await agent.post("/identity")
+        const missingCompanyId = await agent.post("/identity")
             .field("identityDocumentType", "nid")
             .attach("identityDocument", png, { filename: "nid.png", contentType: "image/png" });
-        expect(idOnly.status).toBe(200);
+        expect(missingCompanyId.status).toBe(400);
+        expect(missingCompanyId.body.message).toMatch(/company ID card/);
+
+        // The trade licence is optional.
+        const uploaded = await agent.post("/identity")
+            .field("identityDocumentType", "nid")
+            .attach("identityDocument", png, { filename: "nid.png", contentType: "image/png" })
+            .attach("companyIdCard", png, { filename: "staff-id.png", contentType: "image/png" });
+        expect(uploaded.status).toBe(200);
         expect((await agent.post("/job/create").send(jobBody(recruiter.company))).status).toBe(201);
 
-        expect((await adminAgent.patch(`/admin/users/${recruiter._id}/identity`).send({ status: "verified" })).status).toBe(200);
-        let saved = await User.findById(recruiter._id).lean();
-        expect(saved?.isIdentityVerified).toBe(true);
-        expect(saved?.hasVerifiedBadge).toBe(false);
-        const job = await createPublishedJob(recruiter);
-        expect((await request(app).get(`/job/get-job/${job._id}`)).body.data.recruiterVerified).toBe(false);
-
-        // Adding the trade licence later sends it for review, then earns the badge.
-        const licence = await agent.post("/identity")
-            .attach("tradeLicence", png, { filename: "licence.png", contentType: "image/png" });
-        expect(licence.status).toBe(200);
-        const status = await agent.get("/identity");
-        expect(status.body.data).toMatchObject({ status: "pending", hasTradeLicence: true, hasVerifiedBadge: false });
-        expect(status.body.data.documents.map((d: { kind: string }) => d.kind)).toEqual(["nid", "trade-licence"]);
-        expect((await agent.post("/job/create").send(jobBody(recruiter.company))).status).toBe(201);
-
-        const queue = await adminAgent.get("/admin/identity");
-        expect(queue.body.data.map((u: { email: string }) => u.email)).toContain(recruiter.email);
         const links = await adminAgent.get(`/admin/users/${recruiter._id}/identity`);
-        expect(links.body.data.documents).toHaveLength(2);
+        expect(links.body.data.documents.map((d: { label: string }) => d.label)).toEqual(["National ID card", "Company ID card"]);
         expect(links.body.data.documents[0].url).toMatch(/^https:\/\//);
 
         expect((await adminAgent.patch(`/admin/users/${recruiter._id}/identity`).send({ status: "verified" })).status).toBe(200);
-        saved = await User.findById(recruiter._id).lean();
-        expect(saved?.hasVerifiedBadge).toBe(true);
+        expect((await User.findById(recruiter._id).lean())?.hasVerifiedBadge).toBe(true);
+        expect((await Company.findById(recruiter.company).lean())?.hasVerifiedBadge).toBe(false);
+        const job = await createPublishedJob(recruiter);
         expect((await request(app).get(`/job/get-job/${job._id}`)).body.data.recruiterVerified).toBe(true);
+
+        // A trade licence added later goes to review, without losing the recruiter's badge.
+        const licence = await agent.post("/identity").attach("tradeLicence", png, { filename: "licence.png", contentType: "image/png" });
+        expect(licence.status).toBe(200);
+        const status = await agent.get("/identity");
+        expect(status.body.data).toMatchObject({ status: "pending", hasTradeLicence: true, hasVerifiedBadge: true, companyVerified: false });
+        expect((await agent.post("/job/create").send(jobBody(recruiter.company))).status).toBe(201);
+
+        expect((await adminAgent.patch(`/admin/users/${recruiter._id}/identity`).send({ status: "verified" })).status).toBe(200);
+        expect((await Company.findById(recruiter.company).lean())?.hasVerifiedBadge).toBe(true);
+        expect((await agent.get("/identity")).body.data.companyVerified).toBe(true);
     });
 
-    it("gives recruiters who send both documents at once the badge on approval", async () => {
-        const recruiter = await createAccount("recruiter", { identityVerification: undefined });
+    it("rejecting a later trade licence keeps the recruiter's own approval", async () => {
+        const recruiter = await createAccount("recruiter", {
+            isIdentityVerified: true, hasVerifiedBadge: true,
+            identityVerification: { status: "verified", documents: [{ kind: "nid", publicId: "t/n", resourceType: "image", format: "jpg" }, { kind: "company-id", publicId: "t/c", resourceType: "image", format: "jpg" }] },
+        });
         const admin = await createAccount("admin");
         const agent = await signIn(recruiter.email);
-        const uploaded = await agent.post("/identity")
-            .field("identityDocumentType", "passport")
-            .attach("identityDocument", png, { filename: "passport.png", contentType: "image/png" })
-            .attach("tradeLicence", png, { filename: "licence.png", contentType: "image/png" });
-        expect(uploaded.status).toBe(200);
+        expect((await agent.post("/identity").attach("tradeLicence", png, { filename: "l.png", contentType: "image/png" })).status).toBe(200);
+
         const adminAgent = await signIn(admin.email);
-        await adminAgent.patch(`/admin/users/${recruiter._id}/identity`).send({ status: "verified" });
-        expect((await User.findById(recruiter._id).lean())?.hasVerifiedBadge).toBe(true);
+        expect((await adminAgent.patch(`/admin/users/${recruiter._id}/identity`).send({ status: "rejected", reason: "Expired licence" })).status).toBe(200);
+
+        const saved = await User.findById(recruiter._id).select("+identityVerification").lean();
+        expect(saved).toMatchObject({ isIdentityVerified: true, hasVerifiedBadge: true, hasTradeLicence: false });
+        expect(saved?.identityVerification?.status).toBe("verified");
+        expect(saved?.identityVerification?.documents.map((d) => d.kind)).toEqual(["nid", "company-id"]);
+        expect((await Company.findById(recruiter.company).lean())?.hasVerifiedBadge).toBe(false);
     });
 
     it("needs a reason to reject, and lets the person upload again", async () => {
@@ -160,17 +167,19 @@ describe("legal documents", () => {
 });
 
 describe("badges on existing accounts", () => {
-    it("removes the badge from approved recruiters without a trade licence and keeps it for others", async () => {
+    it("gives approved people the badge and verifies companies with an approved trade licence", async () => {
         const { syncVerifiedBadges } = await import("../src/services/identityDocuments");
         const doc = (kind: string) => ({ kind, publicId: `test/${kind}-${Math.random()}`, resourceType: "image", format: "jpg" });
-        const idOnly = await createAccount("recruiter", { isIdentityVerified: true, hasVerifiedBadge: true, identityVerification: { status: "verified", documents: [doc("nid")] } });
+        const idOnly = await createAccount("recruiter", { isIdentityVerified: true, hasVerifiedBadge: false, identityVerification: { status: "verified", documents: [doc("nid")] } });
         const withLicence = await createAccount("recruiter", { isIdentityVerified: true, identityVerification: { status: "verified", documents: [doc("nid"), doc("trade-licence")] } });
-        const candidate = await createAccount("candidate");
+        const pending = await createAccount("recruiter", { hasVerifiedBadge: true });
 
         await syncVerifiedBadges();
 
-        expect((await User.findById(idOnly._id).lean())?.hasVerifiedBadge).toBe(false);
+        expect((await User.findById(idOnly._id).lean())?.hasVerifiedBadge).toBe(true);
+        expect((await Company.findById(idOnly.company).lean())?.hasVerifiedBadge).toBe(false);
         expect((await User.findById(withLicence._id).lean())).toMatchObject({ hasTradeLicence: true, hasVerifiedBadge: true });
-        expect((await User.findById(candidate._id).lean())?.hasVerifiedBadge).toBe(true);
+        expect((await Company.findById(withLicence.company).lean())?.hasVerifiedBadge).toBe(true);
+        expect((await User.findById(pending._id).lean())?.hasVerifiedBadge).toBe(false);
     });
 });

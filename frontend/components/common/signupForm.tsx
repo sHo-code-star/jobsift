@@ -204,7 +204,7 @@ const SignupForm = () => {
                             </p>
                             <p className="mt-1 text-xs leading-5 text-slate-500">
                                 {role === "recruiter"
-                                    ? "Upload a photo ID (needed to post jobs). The trade licence is optional: add it to get the Verified badge."
+                                    ? "Upload a photo ID and your company ID card (needed to post jobs and for your Verified badge). The trade licence is optional: it gets your company a Verified company badge."
                                     : "Optional now: you can explore JobSift without it, but you'll need a photo ID (KYC) before applying for jobs. Only JobSift admins can see your documents."}
                             </p>
                         </div>
@@ -236,6 +236,20 @@ const SignupForm = () => {
                             </div>
                             {role === "recruiter" && (
                                 <div className="grid gap-2 sm:col-span-2">
+                                    <Label htmlFor="company-id-card" className="text-sm font-medium">Company ID card</Label>
+                                    <input
+                                        id="company-id-card"
+                                        type="file"
+                                        name="companyIdCard"
+                                        required
+                                        accept="image/jpeg,image/png,image/webp,application/pdf"
+                                        className="block w-full rounded-xl border border-slate-200 bg-white text-sm text-slate-600 file:mr-3 file:h-11 file:border-0 file:bg-violet-50 file:px-3 file:text-sm file:font-semibold file:text-violet-700"
+                                    />
+                                    <p className="text-xs leading-5 text-slate-500">The staff ID card your company gave you.</p>
+                                </div>
+                            )}
+                            {role === "recruiter" && (
+                                <div className="grid gap-2 sm:col-span-2">
                                     <Label htmlFor="trade-licence" className="text-sm font-medium">Trade licence <span className="font-normal text-slate-400">(optional)</span></Label>
                                     <input
                                         id="trade-licence"
@@ -246,7 +260,7 @@ const SignupForm = () => {
                                     />
                                     <p className="flex items-start gap-1.5 text-xs leading-5 text-emerald-700">
                                         <BadgeCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                                        Submit your trade licence to get a Verified badge on your profile and job posts. You can also add it later.
+                                        Submit your company&apos;s trade licence to get a Verified company badge on your company profile and job posts. You can also add it later.
                                     </p>
                                 </div>
                             )}

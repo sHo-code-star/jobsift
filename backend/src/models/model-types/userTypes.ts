@@ -31,7 +31,7 @@ interface IUser {
     identityVerification?: {
         status: "pending" | "verified" | "rejected";
         documents: {
-            kind: "nid" | "passport" | "driving-licence" | "trade-licence";
+            kind: "nid" | "passport" | "driving-licence" | "company-id" | "trade-licence";
             publicId: string;
             resourceType?: string;
             format?: string;
@@ -40,6 +40,7 @@ interface IUser {
         }[];
         reason?: string;
         submittedAt?: Date;
+        licenceOnlyReview?: boolean;
         reviewedAt?: Date;
     };
     isIdentityVerified?: boolean;

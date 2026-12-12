@@ -3,11 +3,13 @@
 import { API_BASE_URL } from "@/lib/api";
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
+import VerifiedCompanyBadge from "@/components/common/verifiedCompanyBadge";
 import { ArrowUpRight, BriefcaseBusiness, Building2, Check, Globe2, ImagePlus, LoaderCircle, MapPin, Pencil, Plus, Users, X } from "lucide-react";
 import { useAuthStore } from "@/state/store";
 
 type CompanyProfile = {
     _id?: string;
+    hasVerifiedBadge?: boolean;
     name?: string;
     website?: string;
     industry?: string;
@@ -159,7 +161,7 @@ export default function RecruiterProfile({
                         </div>
                         <div>
                             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-violet-700">Recruiter workspace</p>
-                            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{company?.name || "Set up your company profile"}</h1>
+                            <h1 className="mt-1 flex flex-wrap items-center gap-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{company?.name || "Set up your company profile"}{company?.hasVerifiedBadge && <VerifiedCompanyBadge />}</h1>
                             <p className="mt-1 text-sm text-slate-600">{user.name || "Recruiter"}{company?.industry ? ` · ${company.industry}` : " · Build your employer presence"}</p>
                         </div>
                     </div>
@@ -188,7 +190,7 @@ export default function RecruiterProfile({
 
                 <aside className="space-y-5">
                     <section id="company-profile" className="scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/[0.025] sm:p-6">
-                        <div className="flex items-start justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.15em] text-violet-700">Employer presence</p><h2 className="mt-1.5 text-lg font-semibold text-slate-950">Company profile</h2></div><button onClick={openEditor} aria-label="Edit company profile" className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:border-violet-200 hover:text-violet-700"><Pencil className="h-4 w-4" /></button></div>
+                        <div className="flex items-start justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.15em] text-violet-700">Employer presence</p><h2 className="mt-1.5 text-lg font-semibold text-slate-950">Company profile</h2>{company?.hasVerifiedBadge ? <VerifiedCompanyBadge className="mt-2" /> : company && <Link href="/verify-identity" className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100">Submit your trade licence to get a Verified company badge <ArrowUpRight className="h-3 w-3" /></Link>}</div><button onClick={openEditor} aria-label="Edit company profile" className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:border-violet-200 hover:text-violet-700"><Pencil className="h-4 w-4" /></button></div>
                         {company ? <><p className="mt-3 text-sm leading-6 text-slate-600">{company.description || "Add a company overview so candidates can learn about your team and workplace."}</p><div className="mt-5 space-y-3 text-sm">{company.location && <p className="flex items-center gap-2 text-slate-600"><MapPin className="h-4 w-4 text-slate-400" />{company.location}</p>}{company.website && <a href={company.website} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-violet-700 hover:underline"><Globe2 className="h-4 w-4" />{company.website.replace(/^https?:\/\//, "")}</a>}{company.size && <p className="flex items-center gap-2 text-slate-600"><Users className="h-4 w-4 text-slate-400" />{company.size} employees{company.foundedYear ? ` · Founded ${company.foundedYear}` : ""}</p>}{company.socialLinks?.filter((item) => item.url).map((item) => <a key={item.platform} href={item.url} target="_blank" rel="noreferrer" className="block text-sm text-violet-700 hover:underline">{item.platform}</a>)}</div></> : <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50 p-4"><p className="text-sm leading-6 text-slate-600">Add your industry, size, website and company story. A complete profile helps candidates trust the opportunities you share.</p><button onClick={openEditor} className="mt-4 text-sm font-semibold text-violet-700 hover:text-violet-900">Complete company profile <ArrowUpRight className="ml-1 inline h-4 w-4" /></button></div>}
                     </section>
                     <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/[0.025] sm:p-6"><h2 className="font-semibold text-slate-950">Recruiter contact</h2><p className="mt-1 text-sm text-slate-500">The account candidates and your team can reach.</p><div className="mt-4 space-y-2 text-sm text-slate-700"><p className="font-medium">{user.name || "Add your name"}</p><p>{user.email || "Add a work email"}</p>{user.phone && <p>{user.phone}</p>}{user.location && <p>{user.location}</p>}</div><Link href={`/profile/${user._id}/edit-profile`} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-violet-700 hover:text-violet-900"><Pencil className="h-4 w-4" />Edit contact details</Link></section>

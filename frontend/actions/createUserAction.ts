@@ -18,6 +18,7 @@ export default async function createUserAction(
     const companyLocation = (formData.get("companyLocation") as string | null)?.trim() ?? "";
     const identityDocumentType = formData.get("identityDocumentType") as string | null;
     const identityDocument = formData.get("identityDocument");
+    const companyIdCard = formData.get("companyIdCard");
     const tradeLicence = formData.get("tradeLicence");
 
     if (!name || !email || !password || !confirmPassword) {
@@ -60,10 +61,11 @@ export default async function createUserAction(
     if (hasIdDocument && (!identityDocumentType || !["nid", "passport", "driving-licence"].includes(identityDocumentType))) {
         return { success: false, message: "Please choose the type of ID you uploaded" };
     }
-    if (role === "recruiter" && !isFile(tradeLicence)) {
-        return { success: false, message: "Please upload your company's trade licence" };
+    if (role === "recruiter" && !isFile(companyIdCard)) {
+        return { success: false, message: "Please upload your company ID card" };
     }
-    for (const file of [identityDocument, role === "recruiter" ? tradeLicence : null]) {
+    // The trade licence is optional (it verifies the company).
+    for (const file of [identityDocument, role === "recruiter" ? companyIdCard : null, role === "recruiter" ? tradeLicence : null]) {
         const problem = isFile(file) ? documentProblem(file) : null;
         if (problem) return { success: false, message: problem };
     }
@@ -129,6 +131,9 @@ export default async function createUserAction(
                 if (isFile(identityDocument) && identityDocumentType) {
                     body.append("identityDocumentType", identityDocumentType);
                     body.append("identityDocument", identityDocument, identityDocument.name);
+                }
+                if (role === "recruiter" && isFile(companyIdCard)) {
+                    body.append("companyIdCard", companyIdCard, companyIdCard.name);
                 }
                 if (role === "recruiter" && isFile(tradeLicence)) {
                     body.append("tradeLicence", tradeLicence, tradeLicence.name);

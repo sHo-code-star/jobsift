@@ -44,7 +44,7 @@ const userSchema = new Schema<IUserDocument, UserModel>(
             type: new Schema({
                 status: { type: String, enum: ["pending", "verified", "rejected"], required: true },
                 documents: [new Schema({
-                    kind: { type: String, enum: ["nid", "passport", "driving-licence", "trade-licence"], required: true },
+                    kind: { type: String, enum: ["nid", "passport", "driving-licence", "company-id", "trade-licence"], required: true },
                     publicId: { type: String, required: true },
                     resourceType: String,
                     format: String,
@@ -54,15 +54,18 @@ const userSchema = new Schema<IUserDocument, UserModel>(
                 reason: String,
                 submittedAt: Date,
                 reviewedAt: Date,
+                // True while only a later-added trade licence is under review
+                // (the person's own documents were already approved).
+                licenceOnlyReview: Boolean,
             }, { _id: false }),
             select: false,
         },
         // Set when an admin approves the legal documents (candidates need it to apply).
         isIdentityVerified: { type: Boolean, default: false },
-        // Recruiters may add a trade licence; it's optional.
+        // Recruiters may add their company's trade licence (optional); once approved
+        // the company gets its own Verified badge.
         hasTradeLicence: { type: Boolean, default: false },
-        // Public "Verified" badge: candidates with approved documents, and recruiters
-        // whose approved documents include a trade licence.
+        // The person's public "Verified" badge: set when an admin approves their documents.
         hasVerifiedBadge: { type: Boolean, default: false },
         company: { type: Schema.Types.ObjectId, ref: "Company" },
         isOAuthUser: {

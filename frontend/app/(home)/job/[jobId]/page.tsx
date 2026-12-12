@@ -4,6 +4,7 @@ import JobDescription from "@/components/common/jobDescription";
 import PractiseInterviewButton from "@/components/interview/practiseInterviewButton";
 import BookMarkButton from "@/components/ui/bookMarkButton";
 import { JobMatchCard } from "@/components/jobs/jobMatchSummary";
+import VerifiedCompanyBadge from "@/components/common/verifiedCompanyBadge";
 import { notFound } from "next/navigation";
 import { dateFormate } from "@/utils/dateFormate";
 import { fetcherSever } from "@/utils/fetcherSever";
@@ -111,6 +112,7 @@ const Page = async ({ params }: { params: Promise<{ jobId: string }> }) => {
                                             {company?.name && <span className="font-semibold text-slate-900">{company.name}</span>}
                                             {job?.openings && <span> · Posted {dateFormate(job.openings)}</span>}
                                         </p>
+                                        {company?.hasVerifiedBadge && <VerifiedCompanyBadge />}
                                         {job?.recruiterVerified && (
                                             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-100">
                                                 <BadgeCheck className="h-3.5 w-3.5" /> Verified recruiter

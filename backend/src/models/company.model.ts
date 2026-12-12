@@ -53,6 +53,11 @@ const companySchema = new Schema(
             type: Boolean,
             default: true,
         },
+        // "Verified company" badge: an admin approved the company's trade licence.
+        hasVerifiedBadge: {
+            type: Boolean,
+            default: false,
+        },
         isActive: {
             type: Boolean,
             default: true,

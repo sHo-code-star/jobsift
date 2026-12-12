@@ -2,18 +2,20 @@ import { NextFunction, Request, Response } from "express";
 import multer from "multer";
 import { Types } from "mongoose";
 import cloudinary from "../config/cloudinary";
+import Company from "../models/company.model";
 import User from "../models/user.model";
 import customError from "../utils/customError";
 
 /** Kinds of photo ID a person can upload. */
 export const idDocumentKinds = ["nid", "passport", "driving-licence"] as const;
 export type IdDocumentKind = (typeof idDocumentKinds)[number];
-export type DocumentKind = IdDocumentKind | "trade-licence";
+export type DocumentKind = IdDocumentKind | "company-id" | "trade-licence";
 
 export const documentLabels: Record<DocumentKind, string> = {
     nid: "National ID card",
     passport: "Passport",
     "driving-licence": "Driving licence",
+    "company-id": "Company ID card",
     "trade-licence": "Trade licence",
 };
 
@@ -29,10 +31,10 @@ export type StoredDocument = {
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const allowedTypes = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 
-/** Accepts the photo ID and, for recruiters, the trade licence. */
+/** Accepts the photo ID and, for recruiters, the company ID card and (optional) trade licence. */
 export const documentUpload = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: MAX_FILE_SIZE, files: 2 },
+    limits: { fileSize: MAX_FILE_SIZE, files: 3 },
     fileFilter: (_req, file, callback) => {
         if (!allowedTypes.includes(file.mimetype)) {
             callback(customError(400, "Documents must be a JPG, PNG, WebP or PDF file"));
@@ -42,6 +44,7 @@ export const documentUpload = multer({
     },
 }).fields([
     { name: "identityDocument", maxCount: 1 },
+    { name: "companyIdCard", maxCount: 1 },
     { name: "tradeLicence", maxCount: 1 },
 ]);
 
@@ -52,17 +55,17 @@ export function optionalDocumentUpload(req: Request, res: Response, next: NextFu
         if (error instanceof multer.MulterError) {
             return next(customError(400, error.code === "LIMIT_FILE_SIZE"
                 ? "Each document must be 5 MB or smaller"
-                : "Upload one photo ID and, for recruiters, one trade licence"));
+                : "Upload one file for each document"));
         }
         next(error as Error | undefined);
     });
 }
 
-type UploadedFiles = Partial<Record<"identityDocument" | "tradeLicence", Express.Multer.File[]>>;
+type UploadedFiles = Partial<Record<"identityDocument" | "companyIdCard" | "tradeLicence", Express.Multer.File[]>>;
 
 export function hasDocumentFiles(req: Request) {
     const files = req.files as UploadedFiles | undefined;
-    return Boolean(files?.identityDocument?.length || files?.tradeLicence?.length);
+    return Boolean(files?.identityDocument?.length || files?.companyIdCard?.length || files?.tradeLicence?.length);
 }
 
 // Private Cloudinary assets can only be opened through short-lived signed links.
@@ -78,17 +81,22 @@ function uploadPrivate(file: Express.Multer.File) {
 
 /**
  * Checks the uploaded files for this role and stores them privately.
- * Everyone needs one photo ID; recruiters may also add a trade licence (optional),
- * which earns them the Verified badge once an admin approves it.
+ * Candidates need one photo ID. Recruiters need a photo ID and their company ID card
+ * (that earns the recruiter's Verified badge); the trade licence is optional and
+ * earns the company's Verified badge.
  */
 export async function storeIdentityDocuments(req: Request, role: string): Promise<StoredDocument[]> {
     const files = (req.files as UploadedFiles | undefined) ?? {};
     const idFile = files.identityDocument?.[0];
+    const companyIdFile = files.companyIdCard?.[0];
     const licenceFile = files.tradeLicence?.[0];
     const idKind = String(req.body?.identityDocumentType ?? "");
 
     if (!idFile || !idDocumentKinds.includes(idKind as IdDocumentKind)) {
         throw customError(400, "Upload your NID, passport or driving licence");
+    }
+    if (role === "recruiter" && !companyIdFile) {
+        throw customError(400, "Recruiters also need to upload their company ID card");
     }
 
     const config = cloudinary.config();
@@ -97,6 +105,7 @@ export async function storeIdentityDocuments(req: Request, role: string): Promis
     }
 
     const uploads: [DocumentKind, Express.Multer.File][] = [[idKind as IdDocumentKind, idFile]];
+    if (role === "recruiter" && companyIdFile) uploads.push(["company-id", companyIdFile]);
     if (role === "recruiter" && licenceFile) uploads.push(["trade-licence", licenceFile]);
 
     const stored = await Promise.all(uploads.map(async ([kind, file]) => {
@@ -141,9 +150,8 @@ export async function storeTradeLicence(req: Request): Promise<StoredDocument> {
     };
 }
 
-/** Badge rule: candidates with approved documents; recruiters only with an approved trade licence. */
-export const earnsVerifiedBadge = (role: unknown, approved: boolean, hasTradeLicence: boolean) =>
-    approved && (role !== "recruiter" || hasTradeLicence);
+/** The person's Verified badge: their documents (photo ID, and company ID card for recruiters) are approved. */
+export const earnsVerifiedBadge = (approved: boolean) => approved;
 
 /** Candidates can apply only after an admin approves their documents. */
 export async function hasApprovedDocuments(userId: Types.ObjectId | string) {
@@ -164,12 +172,14 @@ export async function syncVerifiedBadges() {
         { "identityVerification.documents.kind": "trade-licence", hasTradeLicence: { $ne: true } },
         { $set: { hasTradeLicence: true } }
     );
-    await User.updateMany(
-        { isIdentityVerified: true, $or: [{ role: { $ne: "recruiter" } }, { hasTradeLicence: true }], hasVerifiedBadge: { $ne: true } },
-        { $set: { hasVerifiedBadge: true } }
-    );
-    await User.updateMany(
-        { hasVerifiedBadge: true, $or: [{ isIdentityVerified: { $ne: true } }, { role: "recruiter", hasTradeLicence: { $ne: true } }] },
-        { $set: { hasVerifiedBadge: false } }
-    );
+    // The person's badge follows their approved documents.
+    await User.updateMany({ isIdentityVerified: true, hasVerifiedBadge: { $ne: true } }, { $set: { hasVerifiedBadge: true } });
+    await User.updateMany({ isIdentityVerified: { $ne: true }, hasVerifiedBadge: true }, { $set: { hasVerifiedBadge: false } });
+    // A company is verified once one of its recruiters has an approved trade licence.
+    const companies = await User.distinct("company", {
+        role: "recruiter", isIdentityVerified: true, hasTradeLicence: true, company: { $ne: null },
+    });
+    if (companies.length) {
+        await Company.updateMany({ _id: { $in: companies }, hasVerifiedBadge: { $ne: true } }, { $set: { hasVerifiedBadge: true } });
+    }
 }

@@ -2,6 +2,7 @@ import { Request, Router } from "express";
 import authentication from "../middlewares/authentication.middleware";
 import setAuthorization from "../middlewares/setAuthorization.middleware";
 import { IUserDocument } from "../models/model-types/userTypes";
+import Company from "../models/company.model";
 import User from "../models/user.model";
 import { documentLabels, documentUpload, storeIdentityDocuments, storeTradeLicence } from "../services/identityDocuments";
 import { notifyAdmins } from "../services/notify";
@@ -19,6 +20,9 @@ router.get("/", async (req, res) => {
         throw customError(403, "Candidate or recruiter account required");
     }
     const stored = await User.findById(user._id).select("+identityVerification").lean();
+    const company = user.role === "recruiter" && stored?.company
+        ? await Company.findById(stored.company).select("hasVerifiedBadge").lean()
+        : null;
     const verification = stored?.identityVerification;
     res.json({
         data: {
@@ -27,6 +31,7 @@ router.get("/", async (req, res) => {
             reason: verification?.reason,
             hasTradeLicence: (verification?.documents ?? []).some((document) => document.kind === "trade-licence"),
             hasVerifiedBadge: Boolean(stored?.hasVerifiedBadge),
+            companyVerified: Boolean(company?.hasVerifiedBadge),
             submittedAt: verification?.submittedAt,
             documents: (verification?.documents ?? []).map((document) => ({
                 kind: document.kind,
@@ -63,6 +68,7 @@ router.post("/", (req, res, next) => {
                 $set: {
                     "identityVerification.status": "pending",
                     "identityVerification.submittedAt": new Date(),
+                    "identityVerification.licenceOnlyReview": status === "verified",
                     hasTradeLicence: true,
                 },
             }
