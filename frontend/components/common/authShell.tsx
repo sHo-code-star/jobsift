@@ -31,7 +31,7 @@ const AuthShell = ({ children }: { children: React.ReactNode }) => {
                         <Image
                             src="/logo-main.svg"
                             alt="JobSift"
-                            width={125}
+                            width={157}
                             height={50}
                             className="h-10 w-auto"
                         />

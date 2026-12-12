@@ -14,7 +14,7 @@ export function brandedEmail({ heading, paragraphs, button, footnote }: {
     return `<!doctype html><html><body style="margin:0;background:#f4f5fb;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0">
-<tr><td style="background:#6d28d9;padding:18px 24px;color:#ffffff;font-size:20px;font-weight:bold">JobSift</td></tr>
+<tr><td style="background:#6d28d9;padding:16px 24px;color:#ffffff;font-size:20px;font-weight:bold"><img src="${escapeHtml(siteUrl("/logo-white.png"))}" alt="JobSift" width="125" height="40" style="display:block;border:0;height:40px;width:auto"></td></tr>
 <tr><td style="padding:28px 24px">
 <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;color:#0f172a">${escapeHtml(heading)}</h1>
 ${paragraphs.map((text) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#334155">${escapeHtml(text)}</p>`).join("")}

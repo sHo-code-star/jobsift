@@ -29,14 +29,14 @@ export const Navbar = () => {
                 <Link
                     href="/"
                     aria-label="JobSift home"
-                    className="flex w-[125px] shrink-0 items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4"
+                    className="flex shrink-0 items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4"
                 >
                     <Image
                         src="/logo-main.svg"
                         alt="JobSift"
-                        className="h-[50px] w-[125px] max-w-none"
+                        className="h-11 w-auto max-w-none"
                         height={50}
-                        width={125}
+                        width={157}
                         priority
                     />
                 </Link>

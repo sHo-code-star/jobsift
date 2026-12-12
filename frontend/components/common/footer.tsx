@@ -51,13 +51,13 @@ export default function Footer() {
                             <Link
                                 href="/"
                                 aria-label="JobSift home"
-                                className="inline-flex rounded-xl bg-white px-3 py-1.5 shadow-sm ring-1 ring-white/20"
+                                className="inline-flex rounded-xl"
                             >
                                 <Image
                                     alt="JobSift"
-                                    src="/logo-main.svg"
-                                    className="h-10 w-auto"
-                                    width={125}
+                                    src="/logo-white.svg"
+                                    className="h-11 w-auto"
+                                    width={157}
                                     height={50}
                                 />
                             </Link>

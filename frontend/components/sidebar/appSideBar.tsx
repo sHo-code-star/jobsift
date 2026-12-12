@@ -24,10 +24,10 @@ export default function AppSidebar({
                 <Link href="/">
                     <Image
                         src="/logo-main.svg"
-                        alt="logo"
-                        width={500}
-                        height={500}
-                        className="w-full max-w-28"
+                        alt="JobSift"
+                        width={157}
+                        height={50}
+                        className="h-10 w-auto"
                     />
                 </Link>
             </SidebarHeader>
