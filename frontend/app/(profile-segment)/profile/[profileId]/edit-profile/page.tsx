@@ -5,6 +5,7 @@ import CustomSelect from "@/components/common/customSelect";
 import EditorWrapper from "@/components/common/EditorWrapper";
 import ProfileCompleteIndicator from "@/components/common/profileCompleteIndicator";
 import RecruiterCompanyCard from "@/components/profile/recruiterCompanyCard";
+import SkillPicker from "@/components/profile/skillPicker";
 import { AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -514,6 +515,18 @@ const Page = () => {
                                 value={user?.about}
                             />
 
+                            {!isRecruiter ? (
+                                <div className="mt-6 rounded-2xl bg-slate-50 p-4">
+                                    <div className="mb-3">
+                                        <h3 className="text-sm font-semibold text-slate-900">Skills</h3>
+                                        <p className="mt-1 text-xs text-slate-500">Choose your skills from the list. They&apos;re the same skills recruiters pick for jobs, so your match scores stay accurate. Can&apos;t find one? Type it and press Enter.</p>
+                                    </div>
+                                    <SkillPicker
+                                        value={Array.isArray(user?.skills) ? user.skills : []}
+                                        onChange={(skills) => setAuth({ ...user, skills })}
+                                    />
+                                </div>
+                            ) : (
                             <form onSubmit={handleAddSkill} className="mt-6 rounded-2xl bg-slate-50 p-4">
                                 <div className="mb-3">
                                     <h3 className="text-sm font-semibold text-slate-900">{isRecruiter ? "Roles you hire for" : "Skills"}</h3>
@@ -533,8 +546,9 @@ const Page = () => {
                                     <Button type="submit" className="h-11 shrink-0 rounded-xl px-5">{isRecruiter ? "Add role" : "Add skill"}</Button>
                                 </div>
                             </form>
+                            )}
 
-                            {user?.skills?.length > 0 && (
+                            {isRecruiter && user?.skills?.length > 0 && (
                                 <div className="mt-4 flex flex-wrap items-center gap-2">
                                     {user?.skills?.map(
                                         (v: string, i: number) => (
