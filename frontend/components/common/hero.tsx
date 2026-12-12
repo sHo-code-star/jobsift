@@ -41,7 +41,7 @@ const Hero = () => {
                         <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-slate-200/80 pt-6 text-sm text-slate-600">
                             <span className="inline-flex items-center gap-2"><Check className="h-4 w-4 rounded-full bg-violet-100 p-0.5 text-violet-700" /> Curated opportunities</span>
                             <span className="inline-flex items-center gap-2"><Check className="h-4 w-4 rounded-full bg-violet-100 p-0.5 text-violet-700" /> Tools to move forward</span>
-                            <Link href="/analyze-resume" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">Explore JobSift <ArrowRight className="h-4 w-4" /></Link>
+                            <Link href="/find-jobs?page=1" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">Explore jobs <ArrowRight className="h-4 w-4" /></Link>
                         </div>
                     </div>
 

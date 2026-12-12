@@ -9,6 +9,9 @@ const conversationSchema = new Schema(
         status: { type: String, enum: ["open", "closed"], default: "open", index: true },
         startedBy: { type: Types.ObjectId, ref: "User", required: true },
         lastMessage: { type: String, default: "" },
+        // Candidates can only write once the recruiter has sent a real message
+        // (an automated "approved" note doesn't count).
+        candidateCanReply: { type: Boolean, default: false },
         lastMessageAt: { type: Date, default: Date.now, index: true },
         closedAt: { type: Date },
         closedBy: { type: Types.ObjectId, ref: "User" },

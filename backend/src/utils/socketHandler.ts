@@ -1,4 +1,5 @@
 import { Server, Socket } from "socket.io";
+import { candidateMayReply, REPLY_LOCKED_MESSAGE, unlockCandidateReplies } from "../services/chatRules";
 import jwt from "jsonwebtoken";
 import Conversation from "../models/conversation.model";
 import Message from "../models/message.model";
@@ -101,6 +102,9 @@ export default function socketHandler(io: Server) {
                 const isCandidate = String(conversation.candidate) === userId;
                 if (!isRecruiter && !isCandidate) return acknowledge?.({ success: false, message: "You do not have access to this conversation" });
                 if (conversation.status !== "open") return acknowledge?.({ success: false, message: "This conversation has ended. You cannot send more messages." });
+                if (isCandidate && !(await candidateMayReply(conversation))) {
+                    return acknowledge?.({ success: false, message: REPLY_LOCKED_MESSAGE });
+                }
 
                 const recipientId = isRecruiter ? String(conversation.candidate) : String(conversation.recruiter);
                 const message = await Message.create({
@@ -122,6 +126,7 @@ export default function socketHandler(io: Server) {
                 const messageData = message.toObject();
                 io.to(userId).emit("chat:message", messageData);
                 io.to(recipientId).emit("chat:message", messageData);
+                if (isRecruiter) await unlockCandidateReplies(conversation._id, io, conversation.candidate, conversation.recruiter);
 
                 try {
                     const sender = await User.findById(userId).select("name profilePicture");

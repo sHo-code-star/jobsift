@@ -9,6 +9,7 @@ import { IUserDocument } from "../models/model-types/userTypes";
 import User from "../models/user.model";
 import Session from "../models/session.model";
 import { notifyAdmins, notifyUser } from "../services/notify";
+import { sendDocumentsReviewedEmail } from "../services/accountEmails";
 import customError from "../utils/customError";
 import { jobReviewStatus } from "../utils/jobVisibility";
 import { documentLabels, earnsVerifiedBadge, signedDocumentUrl, StoredDocument } from "../services/identityDocuments";
@@ -451,7 +452,7 @@ router.patch("/users/:id/identity", async (req, res) => {
     if (status === "rejected" && (typeof reason !== "string" || !reason.trim() || reason.length > 500)) {
         throw customError(400, "Enter a rejection reason of up to 500 characters");
     }
-    const reviewed = await User.findById(req.params.id).select("role company +identityVerification").lean();
+    const reviewed = await User.findById(req.params.id).select("role company email name +identityVerification").lean();
 
     // Rejecting a trade licence added later only removes the licence: the recruiter
     // keeps their approved ID, company ID card and Verified badge.
@@ -476,6 +477,7 @@ router.patch("/users/:id/identity", async (req, res) => {
             message: `Your trade licence was not approved. Reason: ${reason.trim()}. You can upload it again.`,
             link: "/verify-identity",
         });
+        if (reviewed.email) sendDocumentsReviewedEmail(reviewed, { approved: false, reason: reason.trim(), licenceOnly: true });
         res.json({ success: true });
         return;
     }
@@ -512,6 +514,13 @@ router.patch("/users/:id/identity", async (req, res) => {
             : `Your documents were not approved. Reason: ${reason.trim()}. Please upload them again.`,
         link: "/verify-identity",
     });
+    if (reviewed?.email) {
+        sendDocumentsReviewedEmail(reviewed, {
+            approved: status === "verified",
+            reason: status === "rejected" ? reason.trim() : undefined,
+            companyVerified,
+        });
+    }
     res.json({ success: true });
 });
 

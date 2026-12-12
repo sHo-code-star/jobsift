@@ -5,6 +5,7 @@ import { flushApplicationUpdates } from "./services/applicationUpdates";
 import { io, server } from "./app";
 import { ensureDefaultTaxonomy } from "./services/jobTaxonomy";
 import { syncVerifiedBadges } from "./services/identityDocuments";
+import { syncReplyPermissions } from "./services/chatRules";
 
 const port = process.env.PORT || 3001;
 const mongoUri = process.env.MONGO_URI!;
@@ -22,6 +23,11 @@ const startServer = async () => {
             await syncVerifiedBadges();
         } catch (badgeError) {
             console.error("Could not update verified badges:", badgeError);
+        }
+        try {
+            await syncReplyPermissions();
+        } catch (replyError) {
+            console.error("Could not update chat reply permissions:", replyError);
         }
         // Make sure recruiters can pick skills and categories for every kind of job.
         try {

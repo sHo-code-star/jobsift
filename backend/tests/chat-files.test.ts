@@ -29,6 +29,8 @@ describe("file sharing in chat", () => {
     it("lets the candidate send a CV and the recruiter open it", async () => {
         const { recruiter, candidate, conversation } = await setup();
         const candidateAgent = await signIn(candidate.email);
+        // Candidates can reply once the recruiter has written.
+        await Conversation.updateOne({ _id: conversation._id }, { candidateCanReply: true });
 
         const res = await candidateAgent
             .post(`/chat/conversations/${conversation._id}/files`)

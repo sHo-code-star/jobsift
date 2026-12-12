@@ -15,6 +15,8 @@ import customError from "../utils/customError";
 import { jobReviewStatus, openJobFilter, publishedJobFilter } from "../utils/jobVisibility";
 import { hasApprovedDocuments, hasSubmittedDocuments } from "../services/identityDocuments";
 import { signedResumeUrl } from "../services/resumeFiles";
+import { sendApplicationReceivedEmail } from "../services/accountEmails";
+import { postApprovalMessage } from "../services/chatRules";
 import { getPagination } from "../utils/pagination";
 
 // "fulltime", "Full-time" and "full time" are the same job type: compare
@@ -970,6 +972,17 @@ export const updateApplicationStatusController = async (
                 throw error;
             }
             void flushApplicationUpdates(req.io);
+            if (status === "hired") {
+                // Automated inbox note for the candidate; they can reply once the recruiter writes.
+                void postApprovalMessage({
+                    io: req.io,
+                    jobId: job._id,
+                    jobTitle: String(job.title),
+                    applicationId: applicant._id,
+                    recruiterId: authUser._id,
+                    candidateId: applicant.candidateId,
+                }).catch((error) => console.error("Approval message could not be posted:", error));
+            }
         }
 
         await job.populate("applicants.candidateId", "name email phone location profilePicture skills");
@@ -1092,6 +1105,14 @@ export const applyJobController = async (
             type: "application",
             link: `/profile/${recruiter._id}/my-jobs?page=1`,
         });
+        const applicantAccount = await User.findById(authUser._id).select("email name").lean();
+        if (applicantAccount?.email) {
+            const company = job.company ? await Company.findById(job.company).select("name").lean() : null;
+            sendApplicationReceivedEmail(
+                { email: String(applicantAccount.email), name: applicantAccount.name ? String(applicantAccount.name) : undefined, _id: authUser._id },
+                { title: String(job.title), companyName: company?.name ? String(company.name) : undefined }
+            );
+        }
 
         res.status(200).json({
             success: true,

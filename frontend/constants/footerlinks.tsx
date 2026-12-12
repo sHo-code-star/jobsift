@@ -11,7 +11,8 @@ export const footerNavigation = {
         { name: "Learning materials", href: "/learning" },
     ],
     support: [
-        { name: "Contact us", href: "mailto:jobsift923@gmail.com" },
+        { name: "About us", href: "/about" },
+        { name: "Contact us", href: "/contact" },
         { name: "Privacy policy", href: "/privacy" },
     ],
     social: [

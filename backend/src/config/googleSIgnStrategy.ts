@@ -1,4 +1,5 @@
 import passport from "passport";
+import { sendWelcomeEmail } from "../services/accountEmails";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import User from "../models/user.model";
 import {
@@ -40,6 +41,7 @@ passport.use(
                     isAvailableForHire: true,
                     isOAuthUser: true,
                 });
+                sendWelcomeEmail({ email: newUser.email, name: newUser.name, role: newUser.role });
                 return done(null, newUser);
             } catch (err) {
                 return done(err as Error);

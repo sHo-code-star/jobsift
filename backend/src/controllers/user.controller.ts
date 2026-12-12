@@ -11,6 +11,7 @@ import Session from "../models/session.model";
 import User from "../models/user.model";
 import EmailTemplates from "../services/email-template";
 import customError from "../utils/customError";
+import { sendWelcomeEmail } from "../services/accountEmails";
 import { toWebUrl } from "../utils/webUrl";
 import { requireActiveAccount } from "../utils/accountAccess";
 import generateTokens from "../utils/generateTokens";
@@ -188,8 +189,10 @@ export const verifyUser = async (
 
         // Verify the OTP
         await verifyOtp(email, otp);
+        const firstVerification = !user.isVerified;
         user.isVerified = true;
         await user.save();
+        if (firstVerification) sendWelcomeEmail({ email: user.email, name: user.name, role: user.role });
 
         res.status(200).json({
             success: true,

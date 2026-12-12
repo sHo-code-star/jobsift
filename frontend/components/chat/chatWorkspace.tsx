@@ -10,7 +10,7 @@ import { MeetingInviteButton, MeetingInviteCard, type Meeting } from "./meetingI
 import { AttachFileButton, ChatFileCard, type Attachment } from "./chatFile";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { BriefcaseBusiness, Check, CheckCheck, CircleUserRound, LoaderCircle, LockKeyhole, MessageCircle, MessageSquareText, Search, Send, ShieldCheck, X } from "lucide-react";
+import { BadgeCheck, BriefcaseBusiness, Check, CheckCheck, CircleUserRound, LoaderCircle, LockKeyhole, MessageCircle, MessageSquareText, Search, Send, ShieldCheck, X } from "lucide-react";
 
 type Participant = { _id?: string; name?: string; profilePicture?: string } | string;
 type Conversation = {
@@ -22,6 +22,7 @@ type Conversation = {
     lastMessage?: string;
     lastMessageAt?: string;
     unreadCount?: number;
+    candidateCanReply?: boolean;
 };
 type ChatMessage = {
     _id: string;
@@ -31,7 +32,7 @@ type ChatMessage = {
     content: string;
     createdAt?: string;
     isRead?: boolean;
-    kind?: "text" | "meeting" | "file";
+    kind?: "text" | "meeting" | "file" | "system";
     meeting?: Meeting;
     attachment?: Attachment;
 };
@@ -161,8 +162,10 @@ export default function ChatWorkspace() {
                 : [conversation, ...current]);
             if (!selectedId) setSelectedId(conversation._id);
         };
-        const handleConversationUpdate = (event: { conversationId: string; conversation: Conversation }) => {
-            setConversations((current) => current.map((item) => item._id === event.conversationId ? { ...item, ...event.conversation, unreadCount: item.unreadCount } : item));
+        const handleConversationUpdate = (event: { conversationId: string; conversation?: Conversation; candidateCanReply?: boolean }) => {
+            setConversations((current) => current.map((item) => item._id === event.conversationId
+                ? { ...item, ...(event.conversation ?? {}), ...(event.candidateCanReply ? { candidateCanReply: true } : {}), unreadCount: item.unreadCount }
+                : item));
         };
         const handleTyping = (event: { conversationId: string; userId: string; isTyping: boolean }) => {
             if (event.conversationId !== selectedId || event.userId === String(user?._id)) return;
@@ -283,6 +286,7 @@ export default function ChatWorkspace() {
                         {loadingMessages ? <div className="grid flex-1 place-items-center"><LoaderCircle className="h-5 w-5 animate-spin text-violet-700" /></div> : messages.length ? <div className="mt-auto space-y-3">{messages.map((message) => {
                             const ownMessage = idOf(message.sender) === String(user?._id);
                             const sender = personOf(message.sender);
+                            if (message.kind === "system") return <div key={message._id} className="flex justify-center"><div className="max-w-md rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-center"><p className="flex items-center justify-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-700"><BadgeCheck className="h-3.5 w-3.5" />Automated message</p><p className="mt-1 text-sm leading-6 text-emerald-900">{message.content}</p><p className="mt-1 text-[10px] text-emerald-700/70">{timeOf(message.createdAt)}</p></div></div>;
                             if (message.kind === "file" && message.attachment) return <div key={message._id} className={`flex ${ownMessage ? "justify-end" : "justify-start"}`}><ChatFileCard messageId={message._id} attachment={message.attachment} own={ownMessage} time={timeOf(message.createdAt)} /></div>;
                             if (message.kind === "meeting" && message.meeting) return <div key={message._id} className={`flex ${ownMessage ? "justify-end" : "justify-start"}`}><MeetingInviteCard meeting={message.meeting} own={ownMessage} jobTitle={typeof selectedConversation.job === "object" ? selectedConversation.job.title : undefined} /></div>;
                             return <div key={message._id} className={`flex ${ownMessage ? "justify-end" : "justify-start"}`}><div className={`max-w-[min(85%,560px)] rounded-2xl px-4 py-2.5 shadow-sm ${ownMessage ? "rounded-br-md bg-violet-700 text-white" : "rounded-bl-md border border-slate-200 bg-white text-slate-800"}`}><p className="whitespace-pre-wrap break-words text-sm leading-6">{message.content}</p><div className={`mt-1 flex items-center justify-end gap-1.5 text-[10px] ${ownMessage ? "text-violet-200" : "text-slate-400"}`}><time>{timeOf(message.createdAt)}</time>{ownMessage && (message.isRead ? <CheckCheck className="h-3 w-3" /> : <Check className="h-3 w-3" />)}{!ownMessage && <span className="sr-only">Message from {sender?.name || participant?.name}</span>}</div></div></div>;
@@ -291,7 +295,7 @@ export default function ChatWorkspace() {
                         <div ref={bottomRef} />
                     </div>
 
-                    {selectedConversation.status === "closed" ? <div className="flex items-start gap-3 border-t border-slate-200 bg-slate-50 px-4 py-4 sm:px-6"><LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" /><div><p className="text-sm font-semibold text-slate-800">This conversation has ended</p><p className="mt-0.5 text-xs leading-5 text-slate-500">{isRecruiter ? "The candidate can’t send messages while it’s closed. Reopen the conversation to continue." : "The recruiter ended this conversation. You can no longer send messages here."}</p></div></div> : <form onSubmit={(event) => void sendMessage(event)} className="border-t border-slate-100 bg-white p-3 sm:p-4"><div className="flex items-end gap-2"><AttachFileButton<ChatMessage> conversationId={selectedConversation._id} onSent={(sent) => { setMessages((current) => current.some((item) => item._id === sent._id) ? current : [...current, sent]); setConversations((current) => current.map((conversation) => conversation._id === sent.conversation ? { ...conversation, lastMessage: sent.attachment ? `📎 ${sent.attachment.name}` : sent.content, lastMessageAt: sent.createdAt } : conversation)); }} /><textarea value={messageText} maxLength={4000} onChange={(event) => handleTypingInput(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder="Write a message…" rows={1} className="max-h-32 min-h-11 flex-1 resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm leading-5 text-slate-800 outline-none placeholder:text-slate-400 focus:border-violet-400 focus:ring-4 focus:ring-violet-100" /><Button type="submit" disabled={!messageText.trim() || sending || !socketConnected} aria-label="Send message" className="h-11 w-11 shrink-0 rounded-xl bg-violet-700 p-0 hover:bg-violet-800 disabled:bg-slate-200"><span className="sr-only">Send message</span>{sending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</Button></div><div className="mt-1.5 flex items-center justify-between px-1"><span className="text-[10px] text-slate-400">Enter to send · Shift + Enter for a new line · 📎 files up to 10 MB</span><span className="text-[10px] text-slate-400">{messageText.length}/4000</span></div></form>}
+                    {!isRecruiter && selectedConversation.status === "open" && selectedConversation.candidateCanReply === false ? <div className="flex items-start gap-3 border-t border-slate-200 bg-slate-50 px-4 py-4 sm:px-6"><LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" /><div><p className="text-sm font-semibold text-slate-800">Waiting for the recruiter</p><p className="mt-0.5 text-xs leading-5 text-slate-500">You can reply here once the recruiter sends you a message. You&apos;ll get a notification when they do.</p></div></div> : selectedConversation.status === "closed" ? <div className="flex items-start gap-3 border-t border-slate-200 bg-slate-50 px-4 py-4 sm:px-6"><LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" /><div><p className="text-sm font-semibold text-slate-800">This conversation has ended</p><p className="mt-0.5 text-xs leading-5 text-slate-500">{isRecruiter ? "The candidate can’t send messages while it’s closed. Reopen the conversation to continue." : "The recruiter ended this conversation. You can no longer send messages here."}</p></div></div> : <form onSubmit={(event) => void sendMessage(event)} className="border-t border-slate-100 bg-white p-3 sm:p-4"><div className="flex items-end gap-2"><AttachFileButton<ChatMessage> conversationId={selectedConversation._id} onSent={(sent) => { setMessages((current) => current.some((item) => item._id === sent._id) ? current : [...current, sent]); setConversations((current) => current.map((conversation) => conversation._id === sent.conversation ? { ...conversation, lastMessage: sent.attachment ? `📎 ${sent.attachment.name}` : sent.content, lastMessageAt: sent.createdAt } : conversation)); }} /><textarea value={messageText} maxLength={4000} onChange={(event) => handleTypingInput(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder="Write a message…" rows={1} className="max-h-32 min-h-11 flex-1 resize-y rounded-xl border border-slate-200 bg-white px-3.5 py-3 text-sm leading-5 text-slate-800 outline-none placeholder:text-slate-400 focus:border-violet-400 focus:ring-4 focus:ring-violet-100" /><Button type="submit" disabled={!messageText.trim() || sending || !socketConnected} aria-label="Send message" className="h-11 w-11 shrink-0 rounded-xl bg-violet-700 p-0 hover:bg-violet-800 disabled:bg-slate-200"><span className="sr-only">Send message</span>{sending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</Button></div><div className="mt-1.5 flex items-center justify-between px-1"><span className="text-[10px] text-slate-400">Enter to send · Shift + Enter for a new line · 📎 files up to 10 MB</span><span className="text-[10px] text-slate-400">{messageText.length}/4000</span></div></form>}
                 </section> : <section className="hidden min-h-0 place-items-center bg-[#f8f9fc] p-8 text-center md:grid"><div className="max-w-sm"><span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white text-violet-700 shadow-sm"><MessageSquareText className="h-6 w-6" /></span><h2 className="mt-4 text-lg font-semibold text-slate-900">Choose a conversation</h2><p className="mt-1 text-sm leading-6 text-slate-500">Select a conversation from the list to view messages and continue the discussion.</p></div></section>}
             </section>
             {!socketConnected && user && <p className="flex items-center gap-2 text-xs text-amber-700"><CircleUserRound className="h-3.5 w-3.5" />{socketError ? "Live connection lost. Reconnecting…" : "Connecting to live messages…"}</p>}

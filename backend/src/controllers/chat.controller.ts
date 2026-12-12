@@ -7,6 +7,7 @@ import Notification from "../models/notification.model";
 import User from "../models/user.model";
 import customError from "../utils/customError";
 import { toWebUrl } from "../utils/webUrl";
+import { candidateMayReply, REPLY_LOCKED_MESSAGE, unlockCandidateReplies } from "../services/chatRules";
 import { ChatAttachment, signedChatFileUrl, storeChatFile } from "../services/chatFiles";
 
 interface ChatRequest extends Request {
@@ -41,12 +42,16 @@ export const getConversationsController = async (req: Request, res: Response, ne
             { $group: { _id: "$conversation", count: { $sum: 1 } } },
         ]) : [];
         const unreadByConversation = new Map(unreadCounts.map((item) => [String(item._id), item.count]));
+        const replyAllowed = await Promise.all(conversations.map((conversation) =>
+            candidateMayReply({ _id: conversation._id, recruiter: (conversation.recruiter as { _id?: unknown })?._id ?? conversation.recruiter, candidateCanReply: conversation.candidateCanReply })
+        ));
 
         res.status(200).json({
             success: true,
             message: "Conversations fetched",
-            data: conversations.map((conversation) => ({
+            data: conversations.map((conversation, index) => ({
                 ...conversation.toObject(),
+                candidateCanReply: replyAllowed[index],
                 unreadCount: unreadByConversation.get(String(conversation._id)) ?? 0,
             })),
         });
@@ -269,6 +274,7 @@ export const sendMeetingInviteController = async (req: ChatRequest, res: Respons
         const messageData = message.toObject();
         req.io?.to(String(user._id)).emit("chat:message", messageData);
         req.io?.to(recipientId).emit("chat:message", messageData);
+        await unlockCandidateReplies(conversation._id, req.io, conversation.candidate, conversation.recruiter);
 
         try {
             const notification = await Notification.create({
@@ -310,6 +316,7 @@ export const sendChatFileController = async (req: ChatRequest, res: Response, ne
             return next(customError(403, "You are not part of this conversation"));
         }
         if (conversation.status !== "open") return next(customError(400, "This conversation is closed"));
+        if (!isRecruiter && !(await candidateMayReply(conversation))) return next(customError(403, REPLY_LOCKED_MESSAGE));
 
         const attachment = await storeChatFile(file, String(conversation._id));
         const caption = typeof req.body?.content === "string" ? req.body.content.trim().slice(0, 1000) : "";
@@ -330,6 +337,7 @@ export const sendChatFileController = async (req: ChatRequest, res: Response, ne
         const messageData = message.toObject();
         req.io?.to(userId).emit("chat:message", messageData);
         req.io?.to(recipientId).emit("chat:message", messageData);
+        if (isRecruiter) await unlockCandidateReplies(conversation._id, req.io, conversation.candidate, conversation.recruiter);
 
         try {
             const notification = await Notification.create({

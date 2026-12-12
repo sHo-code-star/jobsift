@@ -25,10 +25,11 @@ const messageSchema = new Schema(
             maxlength: 4000,
         },
         // "meeting" messages are video interview invitations sent by the recruiter;
-        // "file" messages carry a privately stored attachment.
+        // "file" messages carry a privately stored attachment;
+        // "system" messages are automated notes the candidate can't reply to.
         kind: {
             type: String,
-            enum: ["text", "meeting", "file"],
+            enum: ["text", "meeting", "file", "system"],
             default: "text",
         },
         meeting: {

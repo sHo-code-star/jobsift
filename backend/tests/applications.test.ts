@@ -115,7 +115,7 @@ describe("Changing an application status", () => {
             expect(notification.message).toContain(job.title);
             expect(notification.type).toBe(status === "interview" ? "interview" : "application");
 
-            const mail = await waitFor(() => sentEmails().find((m) => m.to === candidate.email));
+            const mail = await waitFor(() => sentEmails().find((m) => m.to === candidate.email && m.subject === "JobSift application status update"));
             expect(mail.subject).toBe("JobSift application status update");
             expect(mail.html).toContain("Thanks for applying");
         }

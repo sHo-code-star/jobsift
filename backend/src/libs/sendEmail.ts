@@ -6,6 +6,7 @@ export default async function sendEmail(message: {
     subject: string;
     html: string;
     messageId?: string;
+    replyTo?: string;
 }): Promise<void> {
     try {
         await transporter.sendMail({ ...message, from: process.env.SMTP_SENDER });
