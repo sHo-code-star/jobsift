@@ -13,13 +13,16 @@ type BookMarkButtonProps = {
     className?: string;
 };
 
+// A saved entry's jobId can arrive as a string, an ObjectId or a populated job.
+const savedJobId = (item: any) => String(item?.jobId?._id ?? item?.jobId ?? "");
+
 const BookMarkButton = ({ jobId, className = "float-right" }: BookMarkButtonProps) => {
     const { user, setAuth } = useAuthStore((state) => state);
     const [isBookmarked, setIsBookmarked] = useState(false);
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-        if (user?.savedJobs?.some((item: any) => item.jobId === jobId)) {
+        if (user?.savedJobs?.some((item: any) => savedJobId(item) === String(jobId))) {
             setIsBookmarked(true);
         } else {
             setIsBookmarked(false);
@@ -27,12 +30,12 @@ const BookMarkButton = ({ jobId, className = "float-right" }: BookMarkButtonProp
     }, [user, jobId]);
 
     const handleToggleBookmark = async () => {
+        if (!user) {
+            toast.error("Please log in to save this job");
+            return;
+        }
         setLoading(true);
         try {
-            if (!user) {
-                return toast.error("Please login to bookmark this job");
-            }
-
             const res = await fetch(
                 `${API_BASE_URL}/job/bookmark/${jobId}`,
                 {
@@ -43,7 +46,8 @@ const BookMarkButton = ({ jobId, className = "float-right" }: BookMarkButtonProp
             );
 
             if (!res.ok) {
-                return toast.error("Error occurred while bookmarking");
+                const failure = await res.json().catch(() => null);
+                return toast.error(failure?.message || "Couldn't update your saved jobs");
             }
 
             const data = await res.json();
@@ -53,13 +57,13 @@ const BookMarkButton = ({ jobId, className = "float-right" }: BookMarkButtonProp
             if (data.data.isBookmarked) {
                 setAuth({
                     ...user,
-                    savedJobs: [...user?.savedJobs, { jobId }],
+                    savedJobs: [...(user?.savedJobs ?? []), { jobId }],
                 });
             } else {
                 setAuth({
                     ...user,
-                    savedJobs: user?.savedJobs.filter(
-                        (item: any) => item.jobId !== jobId
+                    savedJobs: (user?.savedJobs ?? []).filter(
+                        (item: any) => savedJobId(item) !== String(jobId)
                     ),
                 });
             }

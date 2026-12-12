@@ -12,43 +12,46 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+const savedJobId = (item: any) => String(item?.jobId?._id ?? item?.jobId ?? "");
+
 const Page = () => {
     const { user } = useAuthStore((state) => state);
     const [savedJobs, setSavedJobs] = useState<any[]>([]);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const savedIds = (user?.savedJobs ?? []).map(savedJobId).join(",");
 
+    // Load the full saved-job details once per sign-in.
     useEffect(() => {
+        if (!user?._id) return;
+        let cancelled = false;
         const fetchSavedJobs = async () => {
-            if (!user?.savedJobs?.length) return;
-
             setLoading(true);
             try {
-                // Fetch all jobs in parallel
-                const jobs = await Promise.all(
-                    user.savedJobs?.map(async (item: any) => {
-                        const res = await fetch(
-                            `${API_BASE_URL}/job/get-job/${item.jobId}`,
-                            {
-                                credentials: "include",
-                            }
-                        );
-                        if (!res.ok) {
-                            return toast.error("Somthing Went wrong");
-                        }
-                        return res.json().then((data) => data.data);
-                    })
-                );
-
-                setSavedJobs(jobs);
+                const res = await fetch(`${API_BASE_URL}/job/bookmarks`, {
+                    credentials: "include",
+                });
+                const data = await res.json().catch(() => null);
+                if (!res.ok) {
+                    toast.error(data?.message || "Couldn't load your saved jobs");
+                    return;
+                }
+                if (!cancelled) setSavedJobs(Array.isArray(data?.data) ? data.data : []);
             } catch (err) {
                 console.error(err);
             } finally {
-                setLoading(false);
+                if (!cancelled) setLoading(false);
             }
         };
-
         fetchSavedJobs();
-    }, [user]);
+        return () => {
+            cancelled = true;
+        };
+    }, [user?._id]);
+
+    // Un-saving a job from a card removes it from this list straight away.
+    const visibleJobs = savedJobs.filter(
+        (job) => job?._id && savedIds.split(",").includes(String(job._id))
+    );
 
     return (
         <div className="mx-auto w-full max-w-6xl space-y-6 pb-10">
@@ -69,9 +72,9 @@ const Page = () => {
                         </Card>
                     ))}
                 </div>
-            ) : savedJobs.length > 0 ? (
+            ) : visibleJobs.length > 0 ? (
                 <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                    {savedJobs.filter(Boolean).map((job) => (
+                    {visibleJobs.map((job) => (
                         <FeaturedJobCard featuredJobs={job} key={job?._id} />
                     ))}
                 </div>
