@@ -2,6 +2,7 @@
 "use client";
 
 import { fetcherClient } from "@/utils/fetcherClient";
+import Reveal from "@/components/common/reveal";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -68,12 +69,13 @@ const FeaturedJob = () => {
 
                     <div className="grid md:grid-cols-2 gap-5">
                         {featuredJobs &&
-                            featuredJobs?.map((item: Record<string, any>) => (
+                            featuredJobs?.map((item: Record<string, any>, index: number) => (
+                                <Reveal key={item._id} delay={(index % 2) * 90 + Math.min(index, 6) * 40}>
                                 <FeaturedJobCard
                                     featuredJobs={item}
-                                    key={item._id}
-                                    cardClassName="border-slate-200 bg-white text-slate-900 shadow-sm transition-shadow hover:shadow-lg hover:shadow-slate-900/5"
+                                    cardClassName="border-slate-200 bg-white text-slate-900 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-slate-900/5"
                                 />
+                                </Reveal>
                             ))}
                     </div>
                     {currentPage < totalPage && (

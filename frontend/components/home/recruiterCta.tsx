@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, MessageCircle, Users, Video } from "lucide-react";
 import ContainerWrapper from "../common/containerWrapper";
+import Reveal from "../common/reveal";
 
 const perks = [
     { icon: Users, text: "Applicants ranked by how well they match your job" },
@@ -14,7 +15,7 @@ export default function RecruiterCta() {
         <section className="bg-white">
             <ContainerWrapper>
                 <div className="py-16 md:py-20">
-                    <div className="grid overflow-hidden rounded-[2rem] border border-violet-100 bg-gradient-to-br from-violet-50 via-white to-emerald-50/60 lg:grid-cols-[1.1fr_0.9fr]">
+                    <Reveal className="grid overflow-hidden rounded-[2rem] border border-violet-100 bg-gradient-to-br from-violet-50 via-white to-emerald-50/60 lg:grid-cols-[1.1fr_0.9fr]">
                         <div className="p-8 sm:p-12">
                             <p className="text-sm font-semibold text-violet-700">For recruiters</p>
                             <h2 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
@@ -34,16 +35,16 @@ export default function RecruiterCta() {
                             </div>
                         </div>
                         <ul className="grid content-center gap-3 border-t border-violet-100 bg-white/60 p-8 sm:p-12 lg:border-l lg:border-t-0">
-                            {perks.map(({ icon: Icon, text }) => (
-                                <li key={text} className="flex items-center gap-3 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-100">
+                            {perks.map(({ icon: Icon, text }, index) => (
+                                <Reveal as="li" key={text} delay={150 + index * 90} className="flex items-center gap-3 rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-md">
                                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-700">
                                         <Icon className="h-5 w-5" />
                                     </span>
                                     <span className="text-sm font-medium text-slate-800">{text}</span>
-                                </li>
+                                </Reveal>
                             ))}
                         </ul>
-                    </div>
+                    </Reveal>
                 </div>
             </ContainerWrapper>
         </section>

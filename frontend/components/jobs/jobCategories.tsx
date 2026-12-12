@@ -2,6 +2,7 @@ import { fetcherSever } from "@/utils/fetcherSever";
 import ContainerWrapper from "../common/containerWrapper";
 import SectionHeading from "../common/sectionHeading";
 import JobCategoryCard from "./jobCategoryCard";
+import Reveal from "../common/reveal";
 
 const JobCategories = async () => {
     // Categories that have open jobs, busiest first; the plain list if none do yet.
@@ -34,13 +35,14 @@ const JobCategories = async () => {
                     />
 
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {categories.map((item) => (
+                        {categories.map((item, index) => (
+                            <Reveal key={item._id} delay={(index % 3) * 80 + Math.floor(index / 3) * 60}>
                             <JobCategoryCard
-                                key={item._id}
                                 href={`/category/${encodeURIComponent(item.name)}/?page=1&id=${item._id}`}
                                 title={item.name}
                                 count={item.count}
                             />
+                            </Reveal>
                         ))}
                     </div>
                 </div>

@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import Link from "next/link";
+import Reveal from "@/components/common/reveal";
 import { BriefcaseBusiness, MapPin, Search } from "lucide-react";
 import ContainerWrapper from "@/components/common/containerWrapper";
 import CustomPagination from "@/components/common/customPagination";
@@ -126,12 +127,13 @@ const Page = async ({
 
                     {jobList.length > 0 ? (
                         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-                            {jobList.map((job: Record<string, any>) => (
+                            {jobList.map((job: Record<string, any>, index: number) => (
+                                <Reveal key={job._id} delay={(index % 2) * 90 + Math.min(index, 6) * 40}>
                                 <FeaturedJobCard
                                     featuredJobs={job}
-                                    key={job._id}
-                                    cardClassName="border-slate-200 bg-white text-slate-900 shadow-sm hover:border-violet-200 hover:shadow-lg hover:shadow-slate-900/5"
+                                    cardClassName="border-slate-200 bg-white text-slate-900 shadow-sm transition-all hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-lg hover:shadow-slate-900/5"
                                 />
+                                </Reveal>
                             ))}
                         </div>
                     ) : (

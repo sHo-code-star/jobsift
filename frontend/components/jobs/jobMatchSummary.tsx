@@ -31,7 +31,7 @@ function ScoreRing({ percent, color, size = 64 }: { percent: number; color: stri
         <div className="relative shrink-0" style={{ width: size, height: size }}>
             <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
                 <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#ede9fe" strokeWidth={stroke} />
-                <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={color} strokeWidth={stroke}
+                <circle className="ring-draw" style={{ ["--ring-full" as string]: String(circumference) }} cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={color} strokeWidth={stroke}
                     strokeLinecap="round" strokeDasharray={circumference}
                     strokeDashoffset={circumference * (1 - Math.max(0, Math.min(100, percent)) / 100)} />
             </svg>
