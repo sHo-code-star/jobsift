@@ -1,4 +1,5 @@
 import { getBackendUrl } from "@/lib/backend";
+import { visitorIp } from "@/lib/visitorIp";
 import { frontendCookie } from "@/lib/authCookies";
 import { NextRequest } from "next/server";
 
@@ -50,6 +51,8 @@ async function forward(request: NextRequest, context: Context) {
             const value = request.headers.get(name);
             if (value) headers.set(name, value);
         }
+        const ip = visitorIp(request.headers);
+        if (ip) headers.set("x-jobsift-visitor-ip", ip);
         const upstream = await fetch(url, {
             method: request.method,
             headers,

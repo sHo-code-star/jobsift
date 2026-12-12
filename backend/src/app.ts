@@ -69,15 +69,34 @@ interface limiterReq extends Request {
     user?: Record<string, any>;
 }
 
+// The website's server calls this API for every visitor, so it passes the visitor's
+// address along. Each visitor gets their own allowance, and each real source
+// address (including the website's server) has a much larger overall cap, so a
+// made-up header can't be used to get around the limits.
+const visitorKey = (req: Request) => {
+    const visitor = String(req.headers["x-jobsift-visitor-ip"] ?? "").trim();
+    return /^[\da-f.:]{3,45}$/i.test(visitor) ? `${req.ip}|${visitor}` : req.ip!;
+};
+
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: (req: limiterReq) => (req.user ? 10000 : 500),
+    max: 500,
     message: { error: "Too many requests, please try again later!" },
     standardHeaders: true,
     legacyHeaders: true,
+    keyGenerator: visitorKey,
+});
+
+const sourceLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 20000,
+    message: { error: "Too many requests, please try again later!" },
+    standardHeaders: false,
+    legacyHeaders: false,
     keyGenerator: (req: Request) => req.ip!,
 });
 
+app.use(sourceLimiter);
 app.use(limiter);
 
 app.get("/", (req: Request, res: Response) => {

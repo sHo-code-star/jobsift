@@ -25,7 +25,11 @@ import Link from "next/link";
 const Page = async ({ params }: { params: Promise<{ jobId: string }> }) => {
     const { jobId } = await params;
     const jobResponse = await fetcherSever(`/job/get-job/${jobId}`);
-    if (!jobResponse?.success || !jobResponse.data) notFound();
+    // A busy or unreachable server isn't a missing job: show the error page (with retry) instead of 404.
+    if (!jobResponse || (jobResponse.success === undefined && jobResponse.error)) {
+        throw new Error("We couldn't load this job right now. Please try again.");
+    }
+    if (!jobResponse.success || !jobResponse.data) notFound();
     const job = jobResponse.data;
     const populatedCompany =
         job?.company &&
