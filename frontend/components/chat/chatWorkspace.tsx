@@ -124,6 +124,8 @@ export default function ChatWorkspace() {
                 if (!response.ok || !result.success) throw new Error(result.message || "Could not load messages");
                 setMessages(Array.isArray(result.data) ? result.data : []);
                 setConversations((current) => current.map((item) => item._id === selectedId ? { ...item, unreadCount: 0 } : item));
+                // Lets the navbar message icon clear its unread count.
+                window.dispatchEvent(new Event("jobsift:messages-read"));
             } catch (error) {
                 if (!(error instanceof DOMException && error.name === "AbortError")) toast.error(error instanceof Error ? error.message : "Could not load messages");
             } finally {
