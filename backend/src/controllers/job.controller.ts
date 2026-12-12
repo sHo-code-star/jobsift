@@ -7,6 +7,8 @@ import { MatchJob, MatchProfile, scoreJob } from "../services/jobScore";
 import Company from "../models/company.model";
 import Job from "../models/job.model";
 import JobCategory from "../models/jobCategory.model";
+import Skill from "../models/skill.model";
+import { resolveNamedRefs } from "../services/jobTaxonomy";
 import Notification from "../models/notification.model";
 import User from "../models/user.model";
 import customError from "../utils/customError";
@@ -256,6 +258,10 @@ export const createJobController = async (
             return next(customError(400, "Choose Taka (BDT) or Dollar (USD) for the salary"));
         }
 
+        // Listed options arrive as ids; ones the recruiter typed arrive as names.
+        const skillIds = await resolveNamedRefs(Skill as never, skillsRequired, "Skill");
+        const categoryIds = await resolveNamedRefs(JobCategory as never, jobCategory, "Category");
+
         const newJob = new Job({
             title: jobTitle,
             description: typeof description === "string" ? description.trim() : "",
@@ -266,8 +272,8 @@ export const createJobController = async (
             experienceLevel: experienceLevel || "entry",
             recruiter: authUser._id,
             company: company || undefined,
-            skillsRequired: Array.isArray(skillsRequired) ? skillsRequired : [],
-            jobCategory: Array.isArray(jobCategory) ? jobCategory : [],
+            skillsRequired: skillIds,
+            jobCategory: categoryIds,
             deadline: deadline ? new Date(deadline) : undefined,
             isActive: true,
             isFeatured: false,
@@ -604,6 +610,8 @@ export const updateJobController = async (
             }
         }
         if (updates.company === "") delete updates.company;
+        if (updates.skillsRequired !== undefined) updates.skillsRequired = await resolveNamedRefs(Skill as never, updates.skillsRequired, "Skill");
+        if (updates.jobCategory !== undefined) updates.jobCategory = await resolveNamedRefs(JobCategory as never, updates.jobCategory, "Category");
         if (updates.deadline === "") delete updates.deadline;
 
         const nextIsDraft = updates.isDraft === undefined

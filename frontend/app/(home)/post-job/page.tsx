@@ -12,7 +12,7 @@ import { fetcherSever } from "@/utils/fetcherSever";
 import { BriefcaseBusiness, CheckCircle2, Sparkles } from "lucide-react";
 
 const Page = async () => {
-    const allCategories = fetcherSever("/job-category/get-all-categories");
+    const allCategories = fetcherSever("/job-category/get-all-categories?all=true");
     const allSKills = fetcherSever("/skill/get-all-skills");
     const allCompnay = fetcherSever("/company/get-all-compnay");
 

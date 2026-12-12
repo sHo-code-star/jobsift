@@ -45,7 +45,7 @@ const withAny = (
 const HeroSearch = async ({ showCategory }: searchFormProps) => {
     const [optionsData, categoryData] = await Promise.all([
         fetcherSever("/job/filter-options"),
-        showCategory ? fetcherSever("/job-category/get-all-categories") : null,
+        showCategory ? fetcherSever("/job-category/get-all-categories?all=true") : null,
     ]);
     const filterOptions: FilterOptions = optionsData?.data ?? {};
 

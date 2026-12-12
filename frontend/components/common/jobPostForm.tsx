@@ -3,7 +3,7 @@
 
 import { API_BASE_URL } from "@/lib/api";
 import { useAuthStore } from "@/state/store";
-import { formatData } from "@/utils/formateData";
+import { formatData, formatTaxonomy, prettyName } from "@/utils/formateData";
 import { currencyOptions, currencySymbol, salaryCurrency, type SalaryCurrency } from "@/utils/salaryFormat";
 import CurrencyIcon from "./currencyIcon";
 import { BriefcaseBusiness, Building2, CalendarDays, CircleDollarSign, FileText, Loader2, MapPin, Sparkles } from "lucide-react";
@@ -32,8 +32,8 @@ const JobPostForm: React.FC<JobPostFormProps> = ({
     company,
     jobData,
 }) => {
-    const formattedCategories = formatData(categories);
-    const formattedSkills = formatData(skills);
+    const formattedCategories = formatTaxonomy(categories);
+    const formattedSkills = formatTaxonomy(skills);
     const formattedCompany = formatData(company);
     const router = useRouter();
     const { user } = useAuthStore((state) => state);
@@ -72,11 +72,13 @@ const JobPostForm: React.FC<JobPostFormProps> = ({
                 experienceLevel: jobData.experienceLevel || "lead",
                 skills: (jobData.skillsRequired || []).map((s: any) => ({
                     id: s._id,
-                    label: s.name,
+                    label: prettyName(s.name),
+                    value: prettyName(s.name),
                 })),
                 categories: (jobData.jobCategory || []).map((c: any) => ({
                     id: c._id,
-                    label: c.name,
+                    label: prettyName(c.name),
+                    value: prettyName(c.name),
                 })),
                 description: jobData.description || "",
                 deadline: jobData.deadline
@@ -165,8 +167,9 @@ const JobPostForm: React.FC<JobPostFormProps> = ({
             company: formValue.company,
             salaryRange: formValue.salaryRange,
             experienceLevel: formValue.experienceLevel,
-            skillsRequired: formValue.skills.map((v) => v.id),
-            jobCategory: formValue.categories.map((v) => v.id),
+            // Typed-in options have no id yet; the server adds them by name.
+            skillsRequired: formValue.skills.map((v) => v.id ?? v.value),
+            jobCategory: formValue.categories.map((v) => v.id ?? v.value),
             description: formValue.description,
             deadline: formValue.deadline,
             tags: formValue.tags,
@@ -384,7 +387,12 @@ const JobPostForm: React.FC<JobPostFormProps> = ({
                                 <Label className="text-sm font-medium text-slate-800">Required skills</Label>
                                 <MultipleSelector
                                     defaultOptions={formattedSkills}
-                                    placeholder="Choose skills candidates should have"
+                                    groupBy="group"
+                                    creatable
+                                    hidePlaceholderWhenSelected
+                                    maxSelected={30}
+                                    emptyIndicator={<p className="py-2 text-center text-sm text-slate-500">No match. Type the skill and press Enter to add it.</p>}
+                                    placeholder="Search or type a skill, e.g. Excel, Sales, Nursing"
                                     value={formValue.skills}
                                     onChange={(val: Option[]) =>
                                         handleChange("skills", val)
@@ -396,7 +404,12 @@ const JobPostForm: React.FC<JobPostFormProps> = ({
                                 <Label className="text-sm font-medium text-slate-800">Job categories</Label>
                                 <MultipleSelector
                                     defaultOptions={formattedCategories}
-                                    placeholder="Choose relevant categories"
+                                    groupBy="group"
+                                    creatable
+                                    hidePlaceholderWhenSelected
+                                    maxSelected={5}
+                                    emptyIndicator={<p className="py-2 text-center text-sm text-slate-500">No match. Type the category and press Enter to add it.</p>}
+                                    placeholder="Search or type, e.g. Accounting, Garments"
                                     value={formValue.categories}
                                     onChange={(val: Option[]) =>
                                         handleChange("categories", val)

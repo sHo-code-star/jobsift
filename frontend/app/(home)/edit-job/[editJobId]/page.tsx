@@ -19,7 +19,7 @@ type PageProps = {
 const Page = async ({ params }: PageProps) => {
     const editJobId = await params;
 
-    const allCategories = fetcherSever("/job-category/get-all-categories");
+    const allCategories = fetcherSever("/job-category/get-all-categories?all=true");
     const allSkills = fetcherSever("/skill/get-all-skills");
     const allCompany = fetcherSever("/company/get-all-compnay");
 

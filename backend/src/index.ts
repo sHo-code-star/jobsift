@@ -3,6 +3,7 @@ import Job from "./models/job.model";
 import Session from "./models/session.model";
 import { flushApplicationUpdates } from "./services/applicationUpdates";
 import { io, server } from "./app";
+import { ensureDefaultTaxonomy } from "./services/jobTaxonomy";
 
 const port = process.env.PORT || 3001;
 const mongoUri = process.env.MONGO_URI!;
@@ -15,6 +16,13 @@ const startServer = async () => {
         console.log("✅ Session indexes synced");
 
         await Job.init();
+        // Make sure recruiters can pick skills and categories for every kind of job.
+        try {
+            const added = await ensureDefaultTaxonomy();
+            if (added.skills || added.categories) console.log(`✅ Added ${added.skills} skills and ${added.categories} job categories`);
+        } catch (taxonomyError) {
+            console.error("Could not add default skills/categories:", taxonomyError);
+        }
         setInterval(() => void flushApplicationUpdates(io), 15000).unref();
         void flushApplicationUpdates(io);
 

@@ -37,6 +37,17 @@ export const getAllCategoriesController = async (
     next: NextFunction
 ) => {
     try {
+        // ?all=true returns the full list (job form, search filter); otherwise one page.
+        if (req.query.all === "true") {
+            const categories = await JobCategory.find().sort({ name: 1 }).limit(1000).lean();
+            res.status(200).json({
+                success: true,
+                message: "Job categories fetched successfully",
+                data: categories,
+            });
+            return;
+        }
+
         const { page, limit, skip } = getPagination(req.query, 9);
 
         const categories = await JobCategory.find().skip(skip).limit(limit);
