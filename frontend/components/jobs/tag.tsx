@@ -13,16 +13,30 @@ const tagStyles: Record<string, string> = {
     hybrid: "bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-100",
 };
 
+// Imported jobs spell these differently ("Fulltime", "full time", "on-site").
+const tagLabels: Record<string, string> = {
+    "full-time": "Full-time",
+    fulltime: "Full-time",
+    "full time": "Full-time",
+    "part-time": "Part-time",
+    parttime: "Part-time",
+    "part time": "Part-time",
+    onsite: "Onsite",
+    "on-site": "Onsite",
+    "on site": "Onsite",
+};
+
 const Tag = ({ type }: { type: string }) => {
     const normalizedType = type.toLowerCase().trim();
+    const styleKey = normalizedType.replace(/\s+/g, "-");
 
     return (
         <span
             className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${
-                tagStyles[normalizedType] ?? "bg-slate-100 text-slate-700 ring-slate-200"
+                tagStyles[normalizedType] ?? tagStyles[styleKey] ?? "bg-slate-100 text-slate-700 ring-slate-200"
             }`}
         >
-            {formateCapitalized(type)}
+            {tagLabels[normalizedType] ?? formateCapitalized(type)}
         </span>
     );
 };

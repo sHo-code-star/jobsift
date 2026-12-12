@@ -15,6 +15,7 @@ type SearchParams = {
     jobCategory?: string;
     jobType?: string;
     experienceLevel?: string;
+    employmentMode?: string;
 };
 
 const Page = async ({
@@ -30,6 +31,7 @@ const Page = async ({
         jobCategory,
         jobType,
         experienceLevel,
+        employmentMode,
     } = params;
 
     const page = Math.max(1, parseInt(currentPage, 10) || 1);
@@ -41,6 +43,7 @@ const Page = async ({
         ...(jobCategory ? { jobCategory } : {}),
         ...(jobType ? { jobType } : {}),
         ...(experienceLevel ? { experienceLevel } : {}),
+        ...(employmentMode ? { employmentMode } : {}),
     }).toString();
 
     const jobs = await fetcherSever(`/job/get-all-jobs/?${queryParams}`);
@@ -59,6 +62,7 @@ const Page = async ({
         experienceLevel
             ? { label: `${formateCapitalized(experienceLevel)} level`, icon: null }
             : null,
+        employmentMode ? { label: formateCapitalized(employmentMode), icon: null } : null,
     ].filter((filter): filter is NonNullable<typeof filter> => filter !== null);
 
     return (

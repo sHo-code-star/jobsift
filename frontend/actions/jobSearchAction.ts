@@ -14,6 +14,7 @@ export const jobSearchAction = async (formData: FormData) => {
     const jobCategory = field("jobCategory");
     const jobtype = field("jobType");
     const experienceLevel = field("experienceLevel");
+    const employmentMode = field("employmentMode");
 
     const params = new URLSearchParams({ page: "1" });
     if (title) params.append("title", String(title).toLowerCase());
@@ -23,6 +24,9 @@ export const jobSearchAction = async (formData: FormData) => {
     if (jobtype) params.append("jobType", String(jobtype).toLowerCase());
     if (experienceLevel)
         params.append("experienceLevel", String(experienceLevel).toLowerCase());
+
+    if (employmentMode)
+        params.append("employmentMode", String(employmentMode).toLowerCase());
 
     // Redirect
     redirect(`/find-jobs?${params.toString()}`);
