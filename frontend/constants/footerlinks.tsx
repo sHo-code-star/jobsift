@@ -8,6 +8,7 @@ export const footerNavigation = {
         { name: "Build a resume", href: "/build-resume" },
         { name: "Analyze your resume", href: "/analyze-resume" },
         { name: "Mock interview", href: "/mock-interview" },
+        { name: "Learning materials", href: "/learning" },
     ],
     support: [
         { name: "Contact us", href: "mailto:jobsift923@gmail.com" },

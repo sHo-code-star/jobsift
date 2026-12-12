@@ -135,3 +135,53 @@ export default function JobMatchSummary({ match, compact = false }: { match: Job
         </section>
     );
 }
+
+/**
+ * The match card for the top of a job page (Jobright style): a big percentage,
+ * the match level and what it's made of. Shows a sign-in prompt when there's no score.
+ */
+export function JobMatchCard({ match }: { match: JobMatch }) {
+    if (typeof match.matchPercent !== "number") {
+        return (
+            <div className="rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50 to-white p-5">
+                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-violet-700">
+                    <Sparkles className="h-3.5 w-3.5" /> Your match
+                </p>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                    Log in as a candidate to see how well your skills and experience fit this job.
+                </p>
+                <a href="/login" className="mt-3 inline-flex rounded-lg bg-violet-700 px-3 py-2 text-xs font-semibold text-white hover:bg-violet-800">
+                    See my match
+                </a>
+            </div>
+        );
+    }
+    const percent = match.matchPercent;
+    const level = levelOf(percent);
+    const factors = match.matchFactors ?? [];
+    return (
+        <div className={cn("rounded-2xl p-1.5", level.soft)} aria-label="Your match for this job">
+            <div className="flex items-end justify-between gap-3 px-3.5 pb-3 pt-2.5">
+                <p className="text-4xl font-bold tracking-tight text-slate-950">
+                    {percent}<span className="text-xl font-semibold">%</span>
+                </p>
+                <p className={cn("pb-1 text-xs font-bold uppercase tracking-wider", level.text)}>{level.label}</p>
+            </div>
+            {factors.length > 0 && (
+                <dl className="space-y-2.5 rounded-xl bg-white px-4 py-3.5">
+                    {factors.map((factor) => (
+                        <div key={factor.key}>
+                            <div className="flex items-center justify-between gap-3 text-sm">
+                                <dt className="text-slate-700">{factor.label}</dt>
+                                <dd className="font-bold text-slate-900">{factor.score}<span className="text-xs font-semibold">%</span></dd>
+                            </div>
+                            <div className="mt-1 h-1 overflow-hidden rounded-full bg-slate-100">
+                                <div className={cn("h-full rounded-full", barColor(factor.score))} style={{ width: `${factor.score}%` }} />
+                            </div>
+                        </div>
+                    ))}
+                </dl>
+            )}
+        </div>
+    );
+}

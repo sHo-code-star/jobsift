@@ -6,6 +6,7 @@ import { Button } from "../ui/button";
 import CustomSelect, { SelectOption } from "./customSelect";
 import IconInput from "./iconInput";
 import SuggestInput from "./suggestInput";
+import { bdDistricts } from "@/constants/bdDistricts";
 
 type searchFormProps = {
     showCategory?: boolean;
@@ -87,6 +88,8 @@ const HeroSearch = async ({ showCategory }: searchFormProps) => {
                     name="location"
                     field="location"
                     placeholder="City or country"
+                    localOptions={bdDistricts}
+                    localLabel="Bangladesh"
                     className="border-none bg-white py-5 text-slate-900 shadow-none placeholder:text-slate-400"
                 />
                 {showCategory && (

@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { API_BASE_URL } from "@/lib/api";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Input } from "../ui/input";
 
 type Suggestion = { value: string; count: number };
@@ -16,15 +16,19 @@ interface SuggestInputProps {
     field: "title" | "location";
     className?: string;
     type?: string;
+    /** Built-in options matched from the first letter (e.g. Bangladesh districts), merged with live results. */
+    localOptions?: { value: string; aliases?: string[] }[];
+    /** Label shown beside a built-in option that has no jobs yet. */
+    localLabel?: string;
 }
 
 /**
  * A search box that shows matching job titles or locations as the user types.
  * Requests are debounced, so the backend is only asked once the user pauses.
  */
-const SuggestInput = ({ icon, name, placeholder, field, className, type = "text" }: SuggestInputProps) => {
+const SuggestInput = ({ icon, name, placeholder, field, className, type = "text", localOptions, localLabel = "" }: SuggestInputProps) => {
     const [value, setValue] = useState("");
-    const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+    const [remote, setRemote] = useState<Suggestion[]>([]);
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(-1);
     const wrapperRef = useRef<HTMLDivElement>(null);
@@ -41,7 +45,7 @@ const SuggestInput = ({ icon, name, placeholder, field, className, type = "text"
                     { signal: controller.signal }
                 );
                 const data = await res.json();
-                setSuggestions(Array.isArray(data?.data) ? data.data : []);
+                setRemote(Array.isArray(data?.data) ? data.data : []);
                 setActive(-1);
             } catch {
                 // Aborted or offline: keep the box usable without suggestions.
@@ -61,13 +65,44 @@ const SuggestInput = ({ icon, name, placeholder, field, className, type = "text"
         return () => document.removeEventListener("mousedown", close);
     }, []);
 
+    // Live results (2+ letters) plus built-in options that start with what's typed (1+ letter).
+    const suggestions = useMemo<Suggestion[]>(() => {
+        const query = value.trim().toLowerCase();
+        if (!query) return [];
+        const merged = new Map<string, Suggestion>();
+        if (query.length >= 2) {
+            for (const item of remote) {
+                if (!item.value.toLowerCase().includes(query)) continue; // stale result from an earlier query
+                merged.set(item.value.toLowerCase(), item);
+            }
+        }
+        const local: Suggestion[] = [];
+        for (const option of localOptions ?? []) {
+            const names = [option.value, ...(option.aliases ?? [])].map((n) => n.toLowerCase());
+            const hit = names.some((n) => n.startsWith(query)
+                // From 3 letters, also match a later word ("bazar" finds Cox's Bazar).
+                || (query.length >= 3 && n.split(/[\s'-]+/).some((word) => word.startsWith(query))));
+            if (!hit) continue;
+            const key = option.value.toLowerCase();
+            // "Dhaka, Bangladesh" from live jobs already covers the Dhaka district.
+            const existing = merged.get(key)
+                ?? [...merged.keys()].find((k) => names.includes(k.split(",")[0].trim()));
+            if (existing) continue;
+            local.push({ value: option.value, count: 0 });
+        }
+        const withJobs = [...merged.values()].sort((a, b) => b.count - a.count);
+        local.sort((a, b) => a.value.localeCompare(b.value));
+        return [...withJobs, ...local].slice(0, 40);
+    }, [value, remote, localOptions]);
+
     const choose = (suggestion: Suggestion) => {
         setValue(suggestion.value);
         setOpen(false);
-        setSuggestions([]);
+        setRemote([]);
     };
 
-    const showList = open && value.trim().length >= 2 && suggestions.length > 0;
+    const minLength = localOptions?.length ? 1 : 2;
+    const showList = open && value.trim().length >= minLength && suggestions.length > 0;
 
     return (
         <div ref={wrapperRef} className="relative grid w-full max-w-sm items-center gap-1.5">
@@ -88,6 +123,7 @@ const SuggestInput = ({ icon, name, placeholder, field, className, type = "text"
                     className={cn("w-full rounded-lg bg-background pl-8", className)}
                     onChange={(event) => {
                         setValue(event.target.value);
+                        setActive(-1);
                         setOpen(true);
                     }}
                     onFocus={() => setOpen(true)}
@@ -131,7 +167,9 @@ const SuggestInput = ({ icon, name, placeholder, field, className, type = "text"
                         >
                             <span className="truncate">{suggestion.value}</span>
                             <span className="shrink-0 text-xs text-slate-400">
-                                {suggestion.count} {suggestion.count === 1 ? "job" : "jobs"}
+                                {suggestion.count > 0
+                                    ? `${suggestion.count} ${suggestion.count === 1 ? "job" : "jobs"}`
+                                    : localLabel}
                             </span>
                         </li>
                     ))}

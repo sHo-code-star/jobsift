@@ -415,14 +415,24 @@ export const getJobByIdController = async (
         }
 
         // Candidates see a badge when the recruiter's legal documents are approved.
-        const recruiter = job.recruiter
-            ? await User.findById(job.recruiter).select("isIdentityVerified").lean()
-            : null;
+        const [recruiter, [named]] = await Promise.all([
+            job.recruiter ? User.findById(job.recruiter).select("isIdentityVerified").lean() : null,
+            // Skill and category names for the tag chips on the job page.
+            jobsWithScoringFields([job.toObject()]),
+        ]);
+        const names = (items: unknown) => (Array.isArray(items) ? items : [])
+            .map((item) => (typeof item === "object" && item && "name" in item ? String((item as { name?: unknown }).name ?? "") : ""))
+            .filter(Boolean);
 
         res.status(200).json({
             success: true,
             message: "Job fetched successfully",
-            data: { ...(await jobResults([job], req))[0], recruiterVerified: Boolean(recruiter?.isIdentityVerified) },
+            data: {
+                ...(await jobResults([job], req))[0],
+                recruiterVerified: Boolean(recruiter?.isIdentityVerified),
+                skillNames: names(named?.skillsRequired),
+                categoryNames: names(named?.jobCategory),
+            },
         });
     } catch (err) {
         next(err);
