@@ -1,12 +1,23 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { fetcherSever } from "@/utils/fetcherSever";
 import ContainerWrapper from "../common/containerWrapper";
 import SectionHeading from "../common/sectionHeading";
 import JobCategoryCard from "./jobCategoryCard";
 
 const JobCategories = async () => {
-    const categoryData = await fetcherSever(`/job-category/get-all-categories`);
-    const categories = categoryData?.data || [];
+    // Categories that have open jobs, busiest first; the plain list if none do yet.
+    const [optionsData, categoryData] = await Promise.all([
+        fetcherSever("/job/filter-options"),
+        fetcherSever(`/job-category/get-all-categories`),
+    ]);
+    const withJobs = ((optionsData?.data?.categories ?? []) as { value: string; label?: string; count: number }[])
+        .filter((item) => item.label)
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 9)
+        .map((item) => ({ _id: item.value, name: item.label as string, count: item.count }));
+    // Fill up to nine with other categories so the grid never looks empty.
+    const others = ((categoryData?.data ?? []) as { _id: string; name: string }[])
+        .filter((item) => !withJobs.some((used) => used._id === item._id));
+    const categories: { _id: string; name: string; count?: number }[] = [...withJobs, ...others].slice(0, 9);
 
     return (
         <section className="relative overflow-hidden bg-white">
@@ -23,11 +34,12 @@ const JobCategories = async () => {
                     />
 
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {categories?.map((item: Record<string, any>) => (
+                        {categories.map((item) => (
                             <JobCategoryCard
                                 key={item._id}
-                                href={`/category/${item.name}/?page=1&id=${item._id}`}
+                                href={`/category/${encodeURIComponent(item.name)}/?page=1&id=${item._id}`}
                                 title={item.name}
+                                count={item.count}
                             />
                         ))}
                     </div>

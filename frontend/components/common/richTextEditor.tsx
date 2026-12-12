@@ -10,18 +10,12 @@ export type RichTextEditorProps = {
     className?: string;
 };
 
+// Only what a job post or profile needs: headings, emphasis, lists and links.
 const fullToolbarOptions = [
-    [{ font: [] }],
-    [{ header: [1, 2, 3, 4, 5, 6, false] }],
-    ["bold", "italic", "underline", "strike"],
-    [{ color: [] }, { background: [] }],
-    [{ script: "sub" }, { script: "super" }],
-    ["blockquote", "code-block"],
+    [{ header: [2, 3, false] }],
+    ["bold", "italic", "underline"],
     [{ list: "ordered" }, { list: "bullet" }],
-    [{ indent: "-1" }, { indent: "+1" }],
-    [{ direction: "rtl" }],
-    [{ align: [] }],
-    ["link", "image", "video"],
+    ["blockquote", "link"],
     ["clean"],
 ];
 
@@ -38,7 +32,7 @@ const RichTextEditor = ({
             }}
             value={value}
             onChange={setValue}
-            className={cn("bg-gray-400", className)}
+            className={cn("jobsift-editor", className)}
         />
     );
 };

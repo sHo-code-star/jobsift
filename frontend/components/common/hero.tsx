@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, Sparkles } from "lucide-react";
+import { ArrowRight, BadgeCheck, Check, Sparkles } from "lucide-react";
 import ContainerWrapper from "./containerWrapper";
 import FreshRoles from "./freshRoles";
 import HeroSearch from "./heroSearch";
@@ -39,18 +39,53 @@ const Hero = () => {
                         </div>
 
                         <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-slate-200/80 pt-6 text-sm text-slate-600">
-                            <span className="inline-flex items-center gap-2"><Check className="h-4 w-4 rounded-full bg-violet-100 p-0.5 text-violet-700" /> Curated opportunities</span>
-                            <span className="inline-flex items-center gap-2"><Check className="h-4 w-4 rounded-full bg-violet-100 p-0.5 text-violet-700" /> Tools to move forward</span>
+                            <span className="inline-flex items-center gap-2"><Check className="h-4 w-4 rounded-full bg-violet-100 p-0.5 text-violet-700" /> See your match before you apply</span>
+                            <span className="inline-flex items-center gap-2"><Check className="h-4 w-4 rounded-full bg-violet-100 p-0.5 text-violet-700" /> Verified recruiters</span>
                             <Link href="/find-jobs?page=1" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">Explore jobs <ArrowRight className="h-4 w-4" /></Link>
                         </div>
                     </div>
 
-                    <div className="relative mx-auto w-full max-w-[520px]">
+                    <div className="relative mx-auto w-full max-w-[520px] md:pb-36 md:pt-40">
                         <div aria-hidden="true" className="absolute -inset-8 rounded-full bg-violet-300/30 blur-3xl" />
-                        <div aria-hidden="true" className="absolute -right-3 -top-3 h-24 w-24 rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-500 opacity-90 max-md:hidden" />
-                        <div aria-hidden="true" className="absolute -bottom-4 -left-4 h-16 w-16 rounded-full border-[10px] border-violet-200 max-md:hidden" />
-                        <div className="relative">
+                        <div aria-hidden="true" className="absolute -right-3 top-6 h-24 w-24 rounded-3xl bg-gradient-to-br from-violet-500 to-indigo-500 opacity-90 max-md:hidden" />
+                        <div aria-hidden="true" className="absolute -left-4 bottom-8 h-16 w-16 rounded-full border-[10px] border-violet-200 max-md:hidden" />
+
+                        {/* Feature previews around the live roles card (decorative). */}
+                        <div aria-hidden="true" className="absolute -left-8 top-0 z-20 w-52 -rotate-2 rounded-2xl border border-white bg-white/95 p-3.5 shadow-xl shadow-violet-950/10 backdrop-blur max-md:hidden">
+                            <div className="flex items-center gap-3">
+                                <svg width="46" height="46" viewBox="0 0 46 46" className="-rotate-90 shrink-0">
+                                    <circle cx="23" cy="23" r="19" fill="none" stroke="#ede9fe" strokeWidth="5" />
+                                    <circle cx="23" cy="23" r="19" fill="none" stroke="#10b981" strokeWidth="5" strokeLinecap="round" strokeDasharray="119.4" strokeDashoffset="15.5" />
+                                </svg>
+                                <div>
+                                    <p className="font-display text-lg font-semibold leading-none text-slate-950">87%</p>
+                                    <p className="mt-1 text-xs font-semibold text-emerald-700">Strong match</p>
+                                </div>
+                            </div>
+                            <div className="mt-3 flex flex-wrap gap-1.5">
+                                {["React", "TypeScript", "Figma"].map((skill) => (
+                                    <span key={skill} className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
+                                        <Check className="h-3 w-3" />{skill}
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="relative z-10">
                             <FreshRoles />
+                        </div>
+
+                        <div aria-hidden="true" className="absolute -right-6 bottom-0 z-20 flex w-64 rotate-1 items-start gap-3 rounded-2xl border border-white bg-white/95 p-3.5 shadow-xl shadow-violet-950/10 backdrop-blur max-md:hidden">
+                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-700">
+                                <BadgeCheck className="h-5 w-5" />
+                            </span>
+                            <div className="min-w-0">
+                                <p className="text-sm font-semibold text-slate-900">Application approved</p>
+                                <p className="mt-0.5 text-xs leading-5 text-slate-500">Nodi Labs will contact you shortly.</p>
+                                <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                                    <BadgeCheck className="h-3 w-3" /> Verified company
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </div>

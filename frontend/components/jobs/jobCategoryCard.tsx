@@ -1,4 +1,4 @@
-import { formateCapitalized } from "@/utils/formateCapitalized";
+import { prettyName } from "@/utils/formateData";
 import {
     ArrowUpRight,
     BarChart3,
@@ -6,9 +6,15 @@ import {
     Code2,
     Cpu,
     HeartPulse,
+    Factory,
+    GraduationCap,
+    Headset,
+    Landmark,
+    LayoutGrid,
     Megaphone,
     Palette,
     Scale,
+    Truck,
     type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -18,34 +24,32 @@ type jobCardProps = {
     href: string;
     title: string;
     subTitle?: string;
+    count?: number;
 };
 
+const iconRules: [RegExp, LucideIcon][] = [
+    [/software|engineer|developer|devops|reliability|\bit\b|cyber|telecom/, Code2],
+    [/\bai\b|data|analytics|technology|tech/, Cpu],
+    [/account|finance|bank|insurance/, Landmark],
+    [/sales|business development|retail|e-commerce/, BarChart3],
+    [/design|creative|architecture|interior|beauty|fashion/, Palette],
+    [/legal|government|public/, Scale],
+    [/health|medical|nurs|pharma|laboratory/, HeartPulse],
+    [/marketing|communication|media|journalism|content|writing/, Megaphone],
+    [/textile|garment|manufactur|production|quality|mechanical|electrical|civil|construction/, Factory],
+    [/education|teaching|training/, GraduationCap],
+    [/support|customer|call centre|hospitality|hotel|food/, Headset],
+    [/product|project|management|operations|consult|admin|human resources/, LayoutGrid],
+    [/logistic|transport|supply|driving|delivery/, Truck],
+];
+
 const categoryIcon = (title: string): LucideIcon => {
-    const name = title.toLowerCase();
-    if (
-        name.includes("engineer") ||
-        name.includes("software") ||
-        name.includes("developer")
-    )
-        return Code2;
-    if (
-        name.includes("data") ||
-        name.includes("finance") ||
-        name.includes("sales")
-    )
-        return BarChart3;
-    if (/\bai\b/.test(name) || name.includes("technology") || name.includes("tech"))
-        return Cpu;
-    if (name.includes("design") || name.includes("creative")) return Palette;
-    if (name.includes("legal")) return Scale;
-    if (name.includes("health")) return HeartPulse;
-    if (name.includes("marketing") || name.includes("communication"))
-        return Megaphone;
-    return BriefcaseBusiness;
+    const name = title.toLowerCase().replace(/[-_]+/g, " ");
+    return iconRules.find(([pattern]) => pattern.test(name))?.[1] ?? BriefcaseBusiness;
 };
 
 const JobCategoryCard = (props: jobCardProps) => {
-    const { href, title } = props;
+    const { href, title, count } = props;
     const Icon = categoryIcon(title);
     return (
         <Link
@@ -59,9 +63,9 @@ const JobCategoryCard = (props: jobCardProps) => {
                     </div>
                     <div className="grid min-w-0 gap-1.5">
                         <CardTitle className="truncate text-base font-semibold text-slate-900">
-                            {formateCapitalized(title)}
+                            {prettyName(title)}
                         </CardTitle>
-                        <span className="text-sm text-slate-500">Explore open roles</span>
+                        <span className="text-sm text-slate-500">{typeof count === "number" ? `${count} open ${count === 1 ? "role" : "roles"}` : "Explore open roles"}</span>
                     </div>
                 </CardContent>
                 <ArrowUpRight

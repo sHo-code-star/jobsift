@@ -24,7 +24,7 @@ const barColor = (score: number) =>
     score >= 75 ? "bg-emerald-500" : score >= 50 ? "bg-violet-500" : score >= 30 ? "bg-amber-400" : "bg-slate-300";
 
 function ScoreRing({ percent, color, size = 64 }: { percent: number; color: string; size?: number }) {
-    const stroke = size >= 64 ? 7 : 5;
+    const stroke = size >= 64 ? 7 : size >= 44 ? 5 : 3.5;
     const radius = (size - stroke) / 2;
     const circumference = 2 * Math.PI * radius;
     return (
@@ -35,7 +35,7 @@ function ScoreRing({ percent, color, size = 64 }: { percent: number; color: stri
                     strokeLinecap="round" strokeDasharray={circumference}
                     strokeDashoffset={circumference * (1 - Math.max(0, Math.min(100, percent)) / 100)} />
             </svg>
-            <span className={cn("absolute inset-0 grid place-items-center font-bold text-slate-900", size >= 64 ? "text-base" : "text-xs")}>
+            <span className={cn("absolute inset-0 grid place-items-center font-bold text-slate-900", size >= 64 ? "text-base" : size >= 44 ? "text-xs" : "text-[9px] tracking-tight")}>
                 {percent}%
             </span>
         </div>
@@ -73,23 +73,25 @@ export default function JobMatchSummary({ match, compact = false }: { match: Job
     const missing = match.missingSkills ?? [];
 
     if (compact) {
+        // One slim row on job cards, so the job itself stays the focus.
+        const required = matched.length + missing.length;
+        if (percent <= 0) {
+            return (
+                <p className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                    <Sparkles className="h-3.5 w-3.5 text-violet-500" />
+                    Add skills to your profile to see how well you match.
+                </p>
+            );
+        }
         return (
-            <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3">
-                <ScoreRing percent={percent} color={level.ring} size={48} />
-                <div className="min-w-0 flex-1 space-y-2">
-                    <p className={cn("text-sm font-semibold", level.text)}>{level.label}</p>
-                    {factors.length > 0 && (
-                        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500">
-                            {factors.slice(0, 4).map((factor) => (
-                                <span key={factor.key} className="inline-flex items-center gap-1">
-                                    <span className={cn("h-1.5 w-1.5 rounded-full", barColor(factor.score))} />
-                                    {factor.label} {factor.score}%
-                                </span>
-                            ))}
-                        </div>
+            <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-2">
+                <ScoreRing percent={percent} color={level.ring} size={34} />
+                <p className="min-w-0 text-sm">
+                    <span className={cn("font-semibold", level.text)}>{level.label}</span>
+                    {required > 0 && (
+                        <span className="text-slate-500"> · {matched.length} of {required} skills</span>
                     )}
-                    <SkillChips matched={matched.slice(0, 4)} missing={missing.slice(0, 3)} />
-                </div>
+                </p>
             </div>
         );
     }

@@ -47,15 +47,15 @@
 
 :root {
   color-scheme: light;
-  --radius: 0.5rem;
+  --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.141 0.005 285.823);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.141 0.005 285.823);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: oklch(0.606 0.25 292.717);
-  --primary-foreground: oklch(0.969 0.016 293.756);
+  --primary: oklch(0.491 0.27 292.581);
+  --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
   --muted: oklch(0.967 0.001 286.375);
@@ -131,6 +131,57 @@
 
 }
 
+/* Headings use the display face (Poppins), body text stays Geist. */
+h1, h2, h3, .font-display {
+  font-family: var(--font-display), var(--font-geist-sans), system-ui, sans-serif;
+  letter-spacing: -0.015em;
+}
+
+/* Rich text editor (job descriptions, profile "about"): clean card look. */
+.jobsift-editor {
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+}
+.jobsift-editor .ql-toolbar.ql-snow {
+  border: 1px solid #e2e8f0;
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  background: #f8fafc;
+  padding: 8px 10px;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+.jobsift-editor .ql-container.ql-snow {
+  border: 1px solid #e2e8f0;
+  border-radius: 0 0 14px 14px;
+  background: #fff;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: 15px;
+  height: 300px !important;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.jobsift-editor:focus-within .ql-container.ql-snow {
+  border-color: #a78bfa;
+  box-shadow: 0 0 0 4px #ede9fe;
+}
+.jobsift-editor .ql-editor {
+  color: #1e293b;
+  line-height: 1.7;
+  padding: 16px 18px;
+}
+.jobsift-editor .ql-editor.ql-blank::before {
+  color: #94a3b8;
+  font-style: normal;
+  left: 18px;
+}
+.jobsift-editor .ql-snow .ql-stroke { stroke: #475569; }
+.jobsift-editor .ql-snow .ql-fill { fill: #475569; }
+.jobsift-editor .ql-snow .ql-picker { color: #475569; }
+.jobsift-editor .ql-snow button:hover .ql-stroke,
+.jobsift-editor .ql-snow button.ql-active .ql-stroke { stroke: #6d28d9; }
+.jobsift-editor .ql-snow button:hover .ql-fill,
+.jobsift-editor .ql-snow button.ql-active .ql-fill { fill: #6d28d9; }
+.jobsift-editor .ql-snow button.ql-active { background: #ede9fe; border-radius: 6px; }
 .ql-container {
   height: 300px !important;
 }
