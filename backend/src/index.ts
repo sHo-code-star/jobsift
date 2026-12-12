@@ -4,6 +4,7 @@ import Session from "./models/session.model";
 import { flushApplicationUpdates } from "./services/applicationUpdates";
 import { io, server } from "./app";
 import { ensureDefaultTaxonomy } from "./services/jobTaxonomy";
+import { syncVerifiedBadges } from "./services/identityDocuments";
 
 const port = process.env.PORT || 3001;
 const mongoUri = process.env.MONGO_URI!;
@@ -16,6 +17,12 @@ const startServer = async () => {
         console.log("✅ Session indexes synced");
 
         await Job.init();
+        // Badge rules: recruiters need an approved trade licence; fill in older accounts.
+        try {
+            await syncVerifiedBadges();
+        } catch (badgeError) {
+            console.error("Could not update verified badges:", badgeError);
+        }
         // Make sure recruiters can pick skills and categories for every kind of job.
         try {
             const added = await ensureDefaultTaxonomy();

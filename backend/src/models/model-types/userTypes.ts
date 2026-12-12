@@ -43,6 +43,8 @@ interface IUser {
         reviewedAt?: Date;
     };
     isIdentityVerified?: boolean;
+    hasTradeLicence?: boolean;
+    hasVerifiedBadge?: boolean;
     jobPreferences?: {
         jobType?: "full-time" | "part-time" | "contract" | "internship";
         workMode?: "Remote" | "Hybrid" | "Onsite" | "Any";

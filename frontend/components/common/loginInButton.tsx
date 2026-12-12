@@ -40,7 +40,7 @@ const LoginInButton = ({ inDrawer = false }: { inDrawer?: boolean }) => {
             <DropdownMenuContent className="w-56">
                 <DropdownMenuLabel className="flex items-center gap-1.5">
                     My Account
-                    {user.isIdentityVerified && (
+                    {user.hasVerifiedBadge && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
                             <BadgeCheck className="h-3 w-3" /> Verified
                         </span>

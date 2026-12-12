@@ -19,7 +19,7 @@ const ProfileCompleteIndicator = () => {
         !!user?.about,
         !!(user?.skills && user.skills.length > 0),
         !!user?.company,
-        !!user?.isIdentityVerified,
+        !!user?.hasVerifiedBadge,
     ];
     const candidateFields = [
         !!(user?.skills && user.skills.length > 0),

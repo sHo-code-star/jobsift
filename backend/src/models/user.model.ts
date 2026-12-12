@@ -57,8 +57,13 @@ const userSchema = new Schema<IUserDocument, UserModel>(
             }, { _id: false }),
             select: false,
         },
-        // Public badge: set when an admin approves the legal documents.
+        // Set when an admin approves the legal documents (candidates need it to apply).
         isIdentityVerified: { type: Boolean, default: false },
+        // Recruiters may add a trade licence; it's optional.
+        hasTradeLicence: { type: Boolean, default: false },
+        // Public "Verified" badge: candidates with approved documents, and recruiters
+        // whose approved documents include a trade licence.
+        hasVerifiedBadge: { type: Boolean, default: false },
         company: { type: Schema.Types.ObjectId, ref: "Company" },
         isOAuthUser: {
             type: Boolean,

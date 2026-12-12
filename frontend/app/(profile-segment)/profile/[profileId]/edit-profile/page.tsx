@@ -585,7 +585,7 @@ const Page = () => {
                                 <p className="px-2 pb-1 pt-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Your hiring workspace</p>
                                 {[
                                     { href: `/profile/${user._id}#company-profile`, icon: Building2, title: "Company profile", text: "Logo, about, website and social links" },
-                                    { href: "/verify-identity", icon: user?.isIdentityVerified ? BadgeCheck : ShieldCheck, title: user?.isIdentityVerified ? "Verified recruiter" : "Get verified", text: user?.isIdentityVerified ? "Your documents are approved" : "Upload documents to earn the badge" },
+                                    { href: "/verify-identity", icon: user?.hasVerifiedBadge ? BadgeCheck : ShieldCheck, title: user?.hasVerifiedBadge ? "Verified recruiter" : "Get the Verified badge", text: user?.hasVerifiedBadge ? "Your trade licence is approved" : "Add your trade licence (optional)" },
                                     { href: "/post-job", icon: Plus, title: "Post a job", text: "Publish a new opening" },
                                 ].map(({ href, icon: Icon, title, text }) => (
                                     <Link key={title} href={href} className="flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-violet-50">

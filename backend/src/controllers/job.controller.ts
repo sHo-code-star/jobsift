@@ -215,7 +215,7 @@ export const createJobController = async (
         const draft = isDraft !== false;
         // Drafts are fine, but a job can't go out for review until legal documents are submitted.
         if (!draft && !(await hasSubmittedDocuments(authUser._id))) {
-            return next(customError(403, "Upload your NID, passport or driving licence and your trade licence before posting jobs. Go to Identity verification in your account menu."));
+            return next(customError(403, "Upload your NID, passport or driving licence before posting jobs. Go to Identity verification in your account menu."));
         }
         const jobTitle = typeof title === "string" ? title.trim() : "";
         const descriptionText = typeof description === "string"
@@ -423,7 +423,7 @@ export const getJobByIdController = async (
 
         // Candidates see a badge when the recruiter's legal documents are approved.
         const [recruiter, [named]] = await Promise.all([
-            job.recruiter ? User.findById(job.recruiter).select("isIdentityVerified").lean() : null,
+            job.recruiter ? User.findById(job.recruiter).select("hasVerifiedBadge").lean() : null,
             // Skill and category names for the tag chips on the job page.
             jobsWithScoringFields([job.toObject()]),
         ]);
@@ -436,7 +436,7 @@ export const getJobByIdController = async (
             message: "Job fetched successfully",
             data: {
                 ...(await jobResults([job], req))[0],
-                recruiterVerified: Boolean(recruiter?.isIdentityVerified),
+                recruiterVerified: Boolean(recruiter?.hasVerifiedBadge),
                 skillNames: names(named?.skillsRequired),
                 categoryNames: names(named?.jobCategory),
             },
@@ -619,7 +619,7 @@ export const updateJobController = async (
             ? jobReviewStatus(existingJob) === "draft"
             : updates.isDraft === true;
         if (jobReviewStatus(existingJob) === "draft" && !nextIsDraft && !(await hasSubmittedDocuments(authUser._id))) {
-            return next(customError(403, "Upload your NID, passport or driving licence and your trade licence before posting jobs. Go to Identity verification in your account menu."));
+            return next(customError(403, "Upload your NID, passport or driving licence before posting jobs. Go to Identity verification in your account menu."));
         }
         const nextCompanyId = updates.company ?? existingJob.company;
         if (nextCompanyId) {
@@ -1130,7 +1130,7 @@ export const getTopCandidatesController = async (
             isBlocked: { $ne: true },
             isDeleted: { $ne: true },
         })
-            .select("name profilePicture skills experience location bio about educations jobPreferences isIdentityVerified")
+            .select("name profilePicture skills experience location bio about educations jobPreferences isIdentityVerified hasVerifiedBadge")
             .limit(500)
             .lean();
 
@@ -1143,7 +1143,7 @@ export const getTopCandidatesController = async (
                     profilePicture: candidate.profilePicture,
                     location: candidate.location,
                     experience: candidate.experience,
-                    isIdentityVerified: Boolean(candidate.isIdentityVerified),
+                    isIdentityVerified: Boolean(candidate.hasVerifiedBadge ?? candidate.isIdentityVerified),
                     hasApplied: appliedIds.has(String(candidate._id)),
                     ...match,
                 };

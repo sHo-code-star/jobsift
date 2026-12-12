@@ -10,7 +10,7 @@ import Session from "../models/session.model";
 import { notifyAdmins, notifyUser } from "../services/notify";
 import customError from "../utils/customError";
 import { jobReviewStatus } from "../utils/jobVisibility";
-import { documentLabels, signedDocumentUrl, StoredDocument } from "../services/identityDocuments";
+import { documentLabels, earnsVerifiedBadge, signedDocumentUrl, StoredDocument } from "../services/identityDocuments";
 
 const router = Router();
 router.use(setAuthorization, authentication);
@@ -450,6 +450,8 @@ router.patch("/users/:id/identity", async (req, res) => {
     if (status === "rejected" && (typeof reason !== "string" || !reason.trim() || reason.length > 500)) {
         throw customError(400, "Enter a rejection reason of up to 500 characters");
     }
+    const reviewed = await User.findById(req.params.id).select("role +identityVerification").lean();
+    const hasTradeLicence = (reviewed?.identityVerification?.documents ?? []).some((document) => document.kind === "trade-licence");
     const result = await User.updateOne(
         { _id: req.params.id, isDeleted: { $ne: true }, "identityVerification.status": "pending" },
         {
@@ -458,6 +460,9 @@ router.patch("/users/:id/identity", async (req, res) => {
                 "identityVerification.reason": status === "rejected" ? reason.trim() : undefined,
                 "identityVerification.reviewedAt": new Date(),
                 isIdentityVerified: status === "verified",
+                hasTradeLicence,
+                // Recruiters only get the public badge when a trade licence was approved.
+                hasVerifiedBadge: earnsVerifiedBadge(reviewed?.role, status === "verified", hasTradeLicence),
             },
         }
     );
@@ -467,7 +472,9 @@ router.patch("/users/:id/identity", async (req, res) => {
         sender: account(req)?._id,
         type: "system",
         message: status === "verified"
-            ? "Your documents have been approved. Your account is now verified."
+            ? reviewed?.role === "recruiter" && !hasTradeLicence
+                ? "Your ID has been approved. Add your company's trade licence to get the Verified badge."
+                : "Your documents have been approved. Your account is now verified."
             : `Your documents were not approved. Reason: ${reason.trim()}. Please upload them again.`,
         link: "/verify-identity",
     });

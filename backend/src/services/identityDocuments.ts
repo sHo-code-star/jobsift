@@ -78,7 +78,8 @@ function uploadPrivate(file: Express.Multer.File) {
 
 /**
  * Checks the uploaded files for this role and stores them privately.
- * Candidates need one photo ID; recruiters need a photo ID and a trade licence.
+ * Everyone needs one photo ID; recruiters may also add a trade licence (optional),
+ * which earns them the Verified badge once an admin approves it.
  */
 export async function storeIdentityDocuments(req: Request, role: string): Promise<StoredDocument[]> {
     const files = (req.files as UploadedFiles | undefined) ?? {};
@@ -88,9 +89,6 @@ export async function storeIdentityDocuments(req: Request, role: string): Promis
 
     if (!idFile || !idDocumentKinds.includes(idKind as IdDocumentKind)) {
         throw customError(400, "Upload your NID, passport or driving licence");
-    }
-    if (role === "recruiter" && !licenceFile) {
-        throw customError(400, "Recruiters must also upload the company's trade licence");
     }
 
     const config = cloudinary.config();
@@ -124,6 +122,29 @@ export function signedDocumentUrl(document: StoredDocument) {
     });
 }
 
+/** Stores just a trade licence, for recruiters who add it after signing up. */
+export async function storeTradeLicence(req: Request): Promise<StoredDocument> {
+    const file = ((req.files as UploadedFiles | undefined) ?? {}).tradeLicence?.[0];
+    if (!file) throw customError(400, "Choose your company's trade licence to upload");
+    const config = cloudinary.config();
+    if (!config.cloud_name || !config.api_key || !config.api_secret) {
+        throw customError(503, "Document uploads are not configured. Please contact support.");
+    }
+    const result = await uploadPrivate(file);
+    return {
+        kind: "trade-licence",
+        publicId: result.public_id,
+        resourceType: result.resource_type,
+        format: result.format,
+        originalName: file.originalname?.slice(0, 120),
+        uploadedAt: new Date(),
+    };
+}
+
+/** Badge rule: candidates with approved documents; recruiters only with an approved trade licence. */
+export const earnsVerifiedBadge = (role: unknown, approved: boolean, hasTradeLicence: boolean) =>
+    approved && (role !== "recruiter" || hasTradeLicence);
+
 /** Candidates can apply only after an admin approves their documents. */
 export async function hasApprovedDocuments(userId: Types.ObjectId | string) {
     const user = await User.findById(userId).select("+identityVerification isIdentityVerified").lean();
@@ -135,4 +156,20 @@ export async function hasSubmittedDocuments(userId: Types.ObjectId | string) {
     const user = await User.findById(userId).select("+identityVerification").lean();
     const status = user?.identityVerification?.status;
     return status === "pending" || status === "verified";
+}
+
+/** Brings older accounts in line with the badge rules. Safe to run on every start. */
+export async function syncVerifiedBadges() {
+    await User.updateMany(
+        { "identityVerification.documents.kind": "trade-licence", hasTradeLicence: { $ne: true } },
+        { $set: { hasTradeLicence: true } }
+    );
+    await User.updateMany(
+        { isIdentityVerified: true, $or: [{ role: { $ne: "recruiter" } }, { hasTradeLicence: true }], hasVerifiedBadge: { $ne: true } },
+        { $set: { hasVerifiedBadge: true } }
+    );
+    await User.updateMany(
+        { hasVerifiedBadge: true, $or: [{ isIdentityVerified: { $ne: true } }, { role: "recruiter", hasTradeLicence: { $ne: true } }] },
+        { $set: { hasVerifiedBadge: false } }
+    );
 }

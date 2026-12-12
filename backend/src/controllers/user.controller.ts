@@ -98,6 +98,7 @@ export const createUser = async (
         const newUser = new User({
             ...(documents ? {
                 identityVerification: { status: "pending", documents, submittedAt: new Date() },
+                hasTradeLicence: documents.some((document) => document.kind === "trade-licence"),
             } : {}),
             name,
             email,
