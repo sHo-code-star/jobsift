@@ -38,7 +38,8 @@ const allowedOrigins = [
     "http://localhost:3000",
     "https://job-sift.vercel.app",
     "https://jobsift-project.vercel.app",
-    "https://jobsift-rho.vercel.app/",
+    "https://jobsift-rho.vercel.app",
+    "https://jobsift.revexstudio.tech",
 ];
 
 app.use(
