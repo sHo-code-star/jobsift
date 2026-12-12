@@ -7,5 +7,11 @@ overrides:
   '@types/react-dom': 19.2.2
 
 allowBuilds:
-  '@tailwindcss/oxide': set this to true or false
-  unrs-resolver: set this to true or false
+  '@tailwindcss/oxide': true
+  unrs-resolver: true
+  sharp: true
+
+onlyBuiltDependencies:
+  - '@tailwindcss/oxide'
+  - unrs-resolver
+  - sharp
