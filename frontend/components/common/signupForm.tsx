@@ -1,5 +1,6 @@
 "use client";
 import createUserAction from "@/actions/createUserAction";
+import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -193,6 +194,60 @@ const SignupForm = () => {
                             </div>
                         </div>
                     )}
+
+                    <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+                        <div className="mb-4">
+                            <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                                <ShieldCheck className="h-4 w-4 text-violet-700" /> Legal documents
+                            </p>
+                            <p className="mt-1 text-xs leading-5 text-slate-500">
+                                {role === "recruiter"
+                                    ? "Upload a photo ID and your company's trade licence. An admin reviews them before you get the verified badge, and you need them to post jobs."
+                                    : "Upload a photo ID. You need it to apply for jobs. Only JobSift admins can see your documents."}
+                            </p>
+                        </div>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div className="grid gap-2">
+                                <Label htmlFor="identity-type" className="text-sm font-medium">ID type</Label>
+                                <select
+                                    id="identity-type"
+                                    name="identityDocumentType"
+                                    required
+                                    defaultValue="nid"
+                                    className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-100"
+                                >
+                                    <option value="nid">National ID card (NID)</option>
+                                    <option value="passport">Passport</option>
+                                    <option value="driving-licence">Driving licence</option>
+                                </select>
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="identity-document" className="text-sm font-medium">ID document</Label>
+                                <input
+                                    id="identity-document"
+                                    type="file"
+                                    name="identityDocument"
+                                    required
+                                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                                    className="block w-full rounded-xl border border-slate-200 bg-white text-sm text-slate-600 file:mr-3 file:h-11 file:border-0 file:bg-violet-50 file:px-3 file:text-sm file:font-semibold file:text-violet-700"
+                                />
+                            </div>
+                            {role === "recruiter" && (
+                                <div className="grid gap-2 sm:col-span-2">
+                                    <Label htmlFor="trade-licence" className="text-sm font-medium">Trade licence</Label>
+                                    <input
+                                        id="trade-licence"
+                                        type="file"
+                                        name="tradeLicence"
+                                        required
+                                        accept="image/jpeg,image/png,image/webp,application/pdf"
+                                        className="block w-full rounded-xl border border-slate-200 bg-white text-sm text-slate-600 file:mr-3 file:h-11 file:border-0 file:bg-violet-50 file:px-3 file:text-sm file:font-semibold file:text-violet-700"
+                                    />
+                                </div>
+                            )}
+                        </div>
+                        <p className="mt-3 text-[11px] text-slate-400">JPG, PNG, WebP or PDF, up to 5 MB each.</p>
+                    </div>
 
                     <SubmitButton
                         label="Create account"

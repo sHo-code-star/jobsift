@@ -11,6 +11,7 @@ import { fetcherSever } from "@/utils/fetcherSever";
 import { hasSalary as hasSalaryRange, salaryFormat } from "@/utils/salaryFormat";
 import CurrencyIcon from "@/components/common/currencyIcon";
 import {
+    BadgeCheck,
     ArrowLeft,
     BriefcaseBusiness,
     Building2,
@@ -127,6 +128,11 @@ const Page = async ({ params }: { params: Promise<{ jobId: string }> }) => {
                                                 {company?.name && (
                                                     <span className="text-sm font-semibold text-violet-800">
                                                         {company.name}
+                                                    </span>
+                                                )}
+                                                {job?.recruiterVerified && (
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-100">
+                                                        <BadgeCheck className="h-3.5 w-3.5" /> Verified recruiter
                                                     </span>
                                                 )}
                                                 {isExpired && (

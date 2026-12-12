@@ -16,6 +16,9 @@ export default async function createUserAction(
     const companyWebsite = (formData.get("companyWebsite") as string | null)?.trim() ?? "";
     const companyIndustry = (formData.get("companyIndustry") as string | null)?.trim() ?? "";
     const companyLocation = (formData.get("companyLocation") as string | null)?.trim() ?? "";
+    const identityDocumentType = formData.get("identityDocumentType") as string | null;
+    const identityDocument = formData.get("identityDocument");
+    const tradeLicence = formData.get("tradeLicence");
 
     if (!name || !email || !password || !confirmPassword) {
         return {
@@ -37,6 +40,27 @@ export default async function createUserAction(
         } catch {
             return { success: false, message: "Please enter a valid company website URL" };
         }
+    }
+
+    // Legal documents: a photo ID for everyone, plus a trade licence for recruiters.
+    const isFile = (value: FormDataEntryValue | null): value is File =>
+        typeof value === "object" && value !== null && "size" in value && value.size > 0;
+    const allowedDocumentTypes = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+    const documentProblem = (file: File) =>
+        !allowedDocumentTypes.includes(file.type)
+            ? "Documents must be a JPG, PNG, WebP or PDF file"
+            : file.size > 5 * 1024 * 1024
+              ? "Each document must be 5 MB or smaller"
+              : null;
+    if (!identityDocumentType || !["nid", "passport", "driving-licence"].includes(identityDocumentType) || !isFile(identityDocument)) {
+        return { success: false, message: "Please upload your NID, passport or driving licence" };
+    }
+    if (role === "recruiter" && !isFile(tradeLicence)) {
+        return { success: false, message: "Please upload your company's trade licence" };
+    }
+    for (const file of [identityDocument, role === "recruiter" ? tradeLicence : null]) {
+        const problem = isFile(file) ? documentProblem(file) : null;
+        if (problem) return { success: false, message: problem };
     }
 
     if (password !== confirmPassword) {
@@ -82,22 +106,29 @@ export default async function createUserAction(
     try {
         res = await fetch(signupUrl, {
             method: "POST",
-            body: JSON.stringify({
-                role,
-                name,
-                email,
-                password,
-                ...(role === "recruiter" && {
-                    company: {
+            body: (() => {
+                // Multipart, so the documents travel with the sign-up.
+                const body = new FormData();
+                body.append("role", role);
+                body.append("name", name);
+                body.append("email", email);
+                body.append("password", password);
+                if (role === "recruiter") {
+                    body.append("company", JSON.stringify({
                         name: companyName,
                         website: companyWebsite,
                         industry: companyIndustry,
                         location: companyLocation,
-                    },
-                }),
-            }),
+                    }));
+                }
+                body.append("identityDocumentType", identityDocumentType);
+                body.append("identityDocument", identityDocument, identityDocument.name);
+                if (role === "recruiter" && isFile(tradeLicence)) {
+                    body.append("tradeLicence", tradeLicence, tradeLicence.name);
+                }
+                return body;
+            })(),
             credentials: "include",
-            headers: { "Content-Type": "application/json" },
             signal: AbortSignal.timeout(60000),
         });
     } catch (error) {

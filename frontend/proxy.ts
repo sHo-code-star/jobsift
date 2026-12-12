@@ -4,7 +4,7 @@ import { frontendCookie, refreshedCookieHeader } from "./lib/authCookies";
 
 const protectedRoutes = [
     "/build-resume", "/profile", "/post-job", "/edit-job", "/apply",
-    "/suggested-jobs", "/analyze-resume", "/mock-interview", "/complete-profile", "/admin", "/recruiter-verification",
+    "/suggested-jobs", "/analyze-resume", "/mock-interview", "/complete-profile", "/admin", "/recruiter-verification", "/verify-identity",
 ];
 
 export default async function proxy(req: NextRequest) {
@@ -62,6 +62,6 @@ export const config = {
     matcher: [
         "/login", "/signup", "/build-resume/:path*", "/profile/:path*",
         "/post-job/:path*", "/edit-job/:path*", "/apply/:path*",
-        "/suggested-jobs/:path*", "/analyze-resume/:path*", "/mock-interview/:path*", "/complete-profile/:path*", "/admin", "/recruiter-verification",
+        "/suggested-jobs/:path*", "/analyze-resume/:path*", "/mock-interview/:path*", "/complete-profile/:path*", "/admin", "/recruiter-verification", "/verify-identity",
     ],
 };

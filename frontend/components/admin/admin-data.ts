@@ -4,7 +4,7 @@ import { moderationRequest } from "@/lib/moderation";
 export const jobStates = ["draft", "pending", "published", "rejected"] as const;
 export type JobState = typeof jobStates[number];
 export type VerificationState = "unsubmitted" | "pending" | "verified" | "rejected";
-export type Summary = { users: number; applications: number; byStatus: Record<JobState, number>; pendingVerifications: number };
+export type Summary = { users: number; applications: number; byStatus: Record<JobState, number>; pendingVerifications: number; pendingDocuments?: number };
 export type Results<T> = { data: T[]; total: number; page: number };
 export type Job = {
     _id: string; title: string; status: JobState; description: string; revision: number;

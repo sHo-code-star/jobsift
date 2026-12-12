@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import {
     ArrowRight, BriefcaseBusiness, Check, ChevronLeft, ChevronRight, ClipboardList, Clock3,
-    LayoutDashboard, ListFilter, Loader2, RefreshCw, Search, ShieldCheck, Star, Trash2, UsersRound, X,
+    FileCheck2, LayoutDashboard, ListFilter, Loader2, RefreshCw, Search, ShieldCheck, Star, Trash2, UsersRound, X,
 } from "lucide-react";
 import { moderationRequest } from "@/lib/moderation";
 import { useLiveUpdates } from "@/context/socketContext";
@@ -16,9 +16,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { jobStates, labels, type Account, type Job, type JobState, type Results, type Selection, type Summary, useModerationData } from "./admin-data";
 import RecordSheet, { Status } from "./record-sheet";
+import IdentityReview from "./identityReview";
 
-type Tab = "overview" | "jobs" | "users" | "verification";
-type Directory = Exclude<Tab, "overview">;
+type Tab = "overview" | "jobs" | "users" | "verification" | "documents";
+type Directory = Exclude<Tab, "overview" | "documents">;
 type OpenRecord = (record: Selection, trigger: HTMLButtonElement) => void;
 
 const tabs = [
@@ -26,6 +27,7 @@ const tabs = [
     { name: "jobs", label: "Jobs", icon: BriefcaseBusiness },
     { name: "users", label: "Users", icon: UsersRound },
     { name: "verification", label: "Verification", icon: ShieldCheck },
+    { name: "documents", label: "Documents", icon: FileCheck2 },
 ] as const;
 
 const jobColors = { draft: "bg-slate-400", pending: "bg-amber-400", published: "bg-violet-600", rejected: "bg-rose-400" };
@@ -58,6 +60,7 @@ function DashboardHeader({ summary, go }: { summary?: Summary; go: (tab: Tab) =>
             <h2 className="px-2 pt-1 pb-1 text-xs font-semibold tracking-wide text-violet-100">Review queue</h2>
             <ReviewShortcut label="Jobs awaiting review" count={summary?.byStatus.pending} onClick={() => go("jobs")} icon={Clock3} />
             <ReviewShortcut label="Recruiter requests" count={summary?.pendingVerifications} onClick={() => go("verification")} icon={ShieldCheck} />
+            <ReviewShortcut label="Legal documents" count={summary?.pendingDocuments} onClick={() => go("documents")} icon={FileCheck2} />
         </section>
     </header>;
 }
@@ -410,7 +413,7 @@ export default function AdminDashboard() {
             </div>}
             <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)} className="gap-4">
                 <div ref={navigation} className="flex scroll-mt-24 flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white px-2 py-1.5">
-                    <TabsList aria-label="Admin sections" className="grid h-auto w-full grid-cols-4 justify-start gap-0.5 rounded-xl bg-white p-0 sm:flex sm:w-auto">
+                    <TabsList aria-label="Admin sections" className="grid h-auto w-full grid-cols-5 justify-start gap-0.5 rounded-xl bg-white p-0 sm:flex sm:w-auto">
                         {tabs.map(({ name, label, icon: Icon }) => <TabsTrigger key={name} value={name}
                             className="h-10 gap-1 rounded-lg px-2 text-xs text-slate-600 data-[state=active]:border-transparent data-[state=active]:bg-violet-50 data-[state=active]:text-violet-800 data-[state=active]:shadow-none sm:gap-2 sm:px-3 sm:text-sm">
                             <Icon className="hidden sm:block" aria-hidden="true" />{label}
@@ -427,6 +430,7 @@ export default function AdminDashboard() {
                 <TabsContent value="jobs"><DirectoryPanel key={jobFilter} kind="jobs" initialFilter={jobFilter} revision={revision} open={open} onChanged={refresh} /></TabsContent>
                 <TabsContent value="users"><DirectoryPanel kind="users" revision={revision} open={open} /></TabsContent>
                 <TabsContent value="verification"><DirectoryPanel kind="verification" revision={revision} open={open} /></TabsContent>
+                <TabsContent value="documents"><IdentityReview revision={revision} onChanged={refresh} /></TabsContent>
             </Tabs>
         </div>
         {selection && <RecordSheet selection={selection} onClose={() => setSelection(undefined)}
