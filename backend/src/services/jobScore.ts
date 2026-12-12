@@ -96,6 +96,14 @@ const isSkillMatch = (profileSkill: string, requiredSkill: string) => {
     return requiredWords.every((word) => profileWords.includes(word));
 };
 
+/** One part of the match score, for the breakdown shown to people. */
+export type MatchFactor = {
+    key: "skills" | "experience" | "location" | "jobType" | "workMode" | "salary" | "background";
+    label: string;
+    score: number;
+    detail: string;
+};
+
 export function scoreJob(user: MatchProfile, job: MatchJob) {
     const profileSkills = (user.skills ?? []).map((skill: unknown) => String(skill));
     const requiredSkills = (job.skillsRequired ?? [])
@@ -126,6 +134,9 @@ export function scoreJob(user: MatchProfile, job: MatchJob) {
     let totalWeight = 0;
     let weightedScore = 0;
     const reasons: string[] = [];
+    const factors: MatchFactor[] = [];
+    const addFactor = (key: MatchFactor["key"], label: string, score: number, detail: string) =>
+        factors.push({ key, label, score: Math.round(Math.max(0, Math.min(1, score)) * 100), detail });
     const matchedSkills = requiredSkills.filter((required: string) =>
         profileSkills.some((profileSkill: string) => isSkillMatch(profileSkill, required))
     );
@@ -137,6 +148,7 @@ export function scoreJob(user: MatchProfile, job: MatchJob) {
         if (matchedSkills.length) {
             reasons.push(`Matches ${matchedSkills.length} of ${requiredSkills.length} required skills`);
         }
+        addFactor("skills", "Skills", skillScore, `${matchedSkills.length} of ${requiredSkills.length} required skills`);
     }
 
     const candidateExperienceRank = getExperienceRank(user.experience);
@@ -148,6 +160,8 @@ export function scoreJob(user: MatchProfile, job: MatchJob) {
         totalWeight += 0.15;
         weightedScore += experienceScore * 0.15;
         if (experienceScore >= 0.7) reasons.push("Fits your experience level");
+        addFactor("experience", "Experience", experienceScore,
+            experienceScore === 1 ? `Meets the ${normalize(job.experienceLevel)} level` : `Below the ${normalize(job.experienceLevel)} level`);
     }
 
     const preferredLocation = user.jobPreferences?.preferredLocation || user.location;
@@ -165,6 +179,8 @@ export function scoreJob(user: MatchProfile, job: MatchJob) {
         weightedScore += locationScore * 0.15;
         if (locationMatches) reasons.push("Matches your preferred location");
         else if (isRemote) reasons.push("Remote work may fit your location preference");
+        addFactor("location", "Location", locationScore,
+            locationMatches ? "Same area as the job" : isRemote ? "Remote job" : "Different location");
     }
 
     const preferredJobType = normalize(user.jobPreferences?.jobType).replace(/\s+/g, "-");
@@ -174,6 +190,7 @@ export function scoreJob(user: MatchProfile, job: MatchJob) {
         totalWeight += 0.1;
         weightedScore += (typeMatches ? 1 : 0.1) * 0.1;
         if (typeMatches) reasons.push("Matches your preferred job type");
+        addFactor("jobType", "Job type", typeMatches ? 1 : 0.1, typeMatches ? "Preferred job type" : "Different job type");
     }
 
     const preferredWorkMode = normalize(user.jobPreferences?.workMode).replace(/[\s_-]+/g, "");
@@ -183,6 +200,7 @@ export function scoreJob(user: MatchProfile, job: MatchJob) {
         totalWeight += 0.1;
         weightedScore += (modeMatches ? 1 : 0.2) * 0.1;
         if (modeMatches) reasons.push("Matches your preferred work arrangement");
+        addFactor("workMode", "Work arrangement", modeMatches ? 1 : 0.2, modeMatches ? "Preferred arrangement" : "Different arrangement");
     }
 
     const expectedSalary = Number(user.jobPreferences?.expectedSalary);
@@ -194,6 +212,7 @@ export function scoreJob(user: MatchProfile, job: MatchJob) {
         totalWeight += 0.05;
         weightedScore += salaryScore * 0.05;
         if (salaryScore === 1) reasons.push("Salary range meets your expectation");
+        addFactor("salary", "Salary", salaryScore, salaryScore === 1 ? "Meets the expected salary" : "Below the expected salary");
     }
 
     if (profileWords.size && jobWords.size) {
@@ -202,6 +221,7 @@ export function scoreJob(user: MatchProfile, job: MatchJob) {
         totalWeight += 0.1;
         weightedScore += textScore * 0.1;
         if (commonWords.length >= 2) reasons.push("Related to your profile and background");
+        addFactor("background", "Background", textScore, commonWords.length >= 2 ? "Profile relates to the role" : "Little overlap with the role");
     }
 
     const matchPercent = totalWeight
@@ -211,6 +231,7 @@ export function scoreJob(user: MatchProfile, job: MatchJob) {
     return {
         matchPercent,
         matchReasons: reasons.slice(0, 3),
+        matchFactors: factors,
         matchedSkills,
         missingSkills: requiredSkills.filter((skill) => !matchedSkills.includes(skill)),
     };

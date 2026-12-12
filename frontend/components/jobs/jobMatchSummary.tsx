@@ -1,20 +1,137 @@
+import { cn } from "@/lib/utils";
+import { Check, Minus, Sparkles } from "lucide-react";
+
+type MatchFactor = { key: string; label: string; score: number; detail: string };
+
 type JobMatch = {
-    matchPercent?: number;
+    matchPercent?: number | null;
+    matchReasons?: string[];
+    matchFactors?: MatchFactor[];
     matchedSkills?: string[];
     missingSkills?: string[];
 };
 
-export default function JobMatchSummary({ match }: { match: JobMatch }) {
-    if (typeof match.matchPercent !== "number") return null;
+const levelOf = (percent: number) =>
+    percent >= 75
+        ? { label: "Strong match", ring: "#059669", text: "text-emerald-700", soft: "bg-emerald-50" }
+        : percent >= 50
+          ? { label: "Good match", ring: "#7c3aed", text: "text-violet-700", soft: "bg-violet-50" }
+          : percent >= 30
+            ? { label: "Fair match", ring: "#d97706", text: "text-amber-700", soft: "bg-amber-50" }
+            : { label: "Low match", ring: "#94a3b8", text: "text-slate-600", soft: "bg-slate-100" };
+
+const barColor = (score: number) =>
+    score >= 75 ? "bg-emerald-500" : score >= 50 ? "bg-violet-500" : score >= 30 ? "bg-amber-400" : "bg-slate-300";
+
+function ScoreRing({ percent, color, size = 64 }: { percent: number; color: string; size?: number }) {
+    const stroke = size >= 64 ? 7 : 5;
+    const radius = (size - stroke) / 2;
+    const circumference = 2 * Math.PI * radius;
     return (
-        <div className="space-y-2 rounded-xl border border-violet-100 bg-violet-50/50 p-3 text-sm">
-            <p className="font-semibold text-violet-800">{match.matchPercent}% match</p>
-            <dl className="space-y-1">
-                <div><dt className="inline font-medium text-slate-700">Matched skills</dt>{" "}
-                    <dd className="inline break-words text-slate-600">{match.matchedSkills?.join(", ") || "None"}</dd></div>
-                <div><dt className="inline font-medium text-slate-700">Missing skills</dt>{" "}
-                    <dd className="inline break-words text-slate-600">{match.missingSkills?.join(", ") || "None"}</dd></div>
-            </dl>
+        <div className="relative shrink-0" style={{ width: size, height: size }}>
+            <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
+                <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#ede9fe" strokeWidth={stroke} />
+                <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={color} strokeWidth={stroke}
+                    strokeLinecap="round" strokeDasharray={circumference}
+                    strokeDashoffset={circumference * (1 - Math.max(0, Math.min(100, percent)) / 100)} />
+            </svg>
+            <span className={cn("absolute inset-0 grid place-items-center font-bold text-slate-900", size >= 64 ? "text-base" : "text-xs")}>
+                {percent}%
+            </span>
         </div>
+    );
+}
+
+function SkillChips({ matched, missing }: { matched: string[]; missing: string[] }) {
+    if (!matched.length && !missing.length) return null;
+    return (
+        <div className="flex flex-wrap gap-1.5">
+            {matched.map((skill) => (
+                <span key={`m-${skill}`} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-100">
+                    <Check className="h-3 w-3" />{skill}
+                </span>
+            ))}
+            {missing.map((skill) => (
+                <span key={`x-${skill}`} className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-500 ring-1 ring-inset ring-slate-200">
+                    <Minus className="h-3 w-3" />{skill}
+                </span>
+            ))}
+        </div>
+    );
+}
+
+/**
+ * A Jobright-style fit summary: an overall score ring, a breakdown of what the
+ * score is made of, and which required skills match. `compact` is for job cards.
+ */
+export default function JobMatchSummary({ match, compact = false }: { match: JobMatch; compact?: boolean }) {
+    if (typeof match.matchPercent !== "number") return null;
+    const percent = match.matchPercent;
+    const level = levelOf(percent);
+    const factors = match.matchFactors ?? [];
+    const matched = match.matchedSkills ?? [];
+    const missing = match.missingSkills ?? [];
+
+    if (compact) {
+        return (
+            <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                <ScoreRing percent={percent} color={level.ring} size={48} />
+                <div className="min-w-0 flex-1 space-y-2">
+                    <p className={cn("text-sm font-semibold", level.text)}>{level.label}</p>
+                    {factors.length > 0 && (
+                        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                            {factors.slice(0, 4).map((factor) => (
+                                <span key={factor.key} className="inline-flex items-center gap-1">
+                                    <span className={cn("h-1.5 w-1.5 rounded-full", barColor(factor.score))} />
+                                    {factor.label} {factor.score}%
+                                </span>
+                            ))}
+                        </div>
+                    )}
+                    <SkillChips matched={matched.slice(0, 4)} missing={missing.slice(0, 3)} />
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <section className="rounded-2xl border border-violet-100 bg-gradient-to-br from-white to-violet-50/60 p-4 sm:p-5" aria-label="How well this job fits">
+            <div className="flex items-center gap-4">
+                <ScoreRing percent={percent} color={level.ring} />
+                <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-violet-700">
+                        <Sparkles className="h-3.5 w-3.5" /> Your fit
+                    </p>
+                    <p className={cn("mt-0.5 text-lg font-semibold", level.text)}>{level.label}</p>
+                    {match.matchReasons?.[0] && <p className="text-sm text-slate-500">{match.matchReasons[0]}</p>}
+                </div>
+            </div>
+
+            {factors.length > 0 && (
+                <dl className="mt-5 grid gap-3 sm:grid-cols-2">
+                    {factors.map((factor) => (
+                        <div key={factor.key} className="rounded-xl bg-white p-3 ring-1 ring-slate-100">
+                            <div className="flex items-center justify-between gap-2 text-sm">
+                                <dt className="font-medium text-slate-800">{factor.label}</dt>
+                                <dd className="font-semibold text-slate-900">{factor.score}%</dd>
+                            </div>
+                            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                                <div className={cn("h-full rounded-full", barColor(factor.score))} style={{ width: `${factor.score}%` }} />
+                            </div>
+                            <p className="mt-1.5 text-xs text-slate-500">{factor.detail}</p>
+                        </div>
+                    ))}
+                </dl>
+            )}
+
+            {(matched.length > 0 || missing.length > 0) && (
+                <div className="mt-5 space-y-2">
+                    <p className="text-sm font-semibold text-slate-800">
+                        Skills <span className="font-normal text-slate-500">· {matched.length} of {matched.length + missing.length} required</span>
+                    </p>
+                    <SkillChips matched={matched} missing={missing} />
+                </div>
+            )}
+        </section>
     );
 }

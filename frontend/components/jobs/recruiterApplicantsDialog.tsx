@@ -163,7 +163,7 @@ export default function RecruiterApplicantsDialog({
 
                                 <div className="mt-3">
                                     {typeof applicant.matchPercent === "number" ? (
-                                        <JobMatchSummary match={{ ...applicant, matchPercent: applicant.matchPercent }} />
+                                        <JobMatchSummary match={{ ...applicant, matchPercent: applicant.matchPercent }} compact />
                                     ) : (
                                         <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
                                             Match unavailable for this application.
