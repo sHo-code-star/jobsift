@@ -2,7 +2,7 @@
 import useLogout from "@/hooks/useLogout";
 import { useAuthStore } from "@/state/store";
 import { DropdownMenuTrigger } from "@radix-ui/react-dropdown-menu";
-import { Loader2, LogOut } from "lucide-react";
+import { BadgeCheck, Loader2, LogOut } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 import { toast } from "sonner";
@@ -17,7 +17,7 @@ import {
     DropdownMenuSeparator,
 } from "../ui/dropdown-menu";
 
-const LoginInButton = () => {
+const LoginInButton = ({ inDrawer = false }: { inDrawer?: boolean }) => {
     const user = useAuthStore((state) => state.user);
     const { handleLogout, loading, error } = useLogout({
         redirect: "login",
@@ -38,7 +38,14 @@ const LoginInButton = () => {
                 </Avatar>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56">
-                <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                <DropdownMenuLabel className="flex items-center gap-1.5">
+                    My Account
+                    {user.isIdentityVerified && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                            <BadgeCheck className="h-3 w-3" /> Verified
+                        </span>
+                    )}
+                </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
                     <DropdownMenuItem asChild>
@@ -46,8 +53,8 @@ const LoginInButton = () => {
                             ? <Link href="/admin">Admin dashboard</Link>
                             : <Link href={`/profile/${user._id}`}>Profile</Link>}
                     </DropdownMenuItem>
-                    {user.role === "recruiter" && (
-                        <DropdownMenuItem asChild><Link href="/recruiter-verification">Recruiter verification</Link></DropdownMenuItem>
+                    {(user.role === "recruiter" || user.role === "candidate") && (
+                        <DropdownMenuItem asChild><Link href="/verify-identity">Identity verification</Link></DropdownMenuItem>
                     )}
                     <DropdownMenuItem disabled={loading} onClick={handleLogout}>
                         {loading ? (
@@ -64,9 +71,14 @@ const LoginInButton = () => {
             </DropdownMenuContent>
         </DropdownMenu>
     ) : (
-        <Button className="max-lg:hidden" asChild>
-            <Link href="/login">Login / Sign Up</Link>
-        </Button>
+        <div className={inDrawer ? "flex w-full flex-col gap-2" : "flex items-center gap-2 max-lg:hidden"}>
+            <Button variant="outline" asChild className={inDrawer ? "w-full" : undefined}>
+                <Link href="/login">Log in</Link>
+            </Button>
+            <Button asChild className={inDrawer ? "w-full" : undefined}>
+                <Link href="/signup">Sign up</Link>
+            </Button>
+        </div>
     );
 };
 

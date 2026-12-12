@@ -87,8 +87,8 @@ function MobileNavContent() {
                                 <Link href="/build-resume">Build a Resume</Link>
                             </Button>
                         </NavigationMenuItem>
-                        <NavigationMenuItem className="mt-2">
-                            <LoginInButton />
+                        <NavigationMenuItem className="mt-2 w-full">
+                            <LoginInButton inDrawer />
                         </NavigationMenuItem>
                     </NavigationMenuList>
                 </NavigationMenu>
