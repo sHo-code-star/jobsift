@@ -19,6 +19,7 @@ import {
     updateApplicationStatusController,
     updateJobController,
 } from "../controllers/job.controller";
+import { generateCoverLetterController } from "../controllers/coverLetter.controller";
 import authecticationMiddleware from "../middlewares/authentication.middleware";
 import optionalAuthentication from "../middlewares/optionalAuthentication";
 import setAuthorization from "../middlewares/setAuthorization.middleware";
@@ -50,6 +51,7 @@ jobRouter.get("/recruiter/:recruiterId", setAuthorization, authecticationMiddlew
 jobRouter.get("/:jobId/top-candidates", setAuthorization, authecticationMiddleware, getTopCandidatesController);
 jobRouter.post("/:jobId/invite/:candidateId", setAuthorization, authecticationMiddleware, inviteCandidateController);
 jobRouter.get("/my-applications", setAuthorization, authecticationMiddleware, getMyApplicationsController);
+jobRouter.post("/:jobId/cover-letter", setAuthorization, authecticationMiddleware, generateCoverLetterController);
 jobRouter.get("/:jobId/applicants/:applicationId/resume", setAuthorization, authecticationMiddleware, getApplicantResumeController);
 jobRouter.patch(
     "/:jobId/applicants/:applicationId/status",

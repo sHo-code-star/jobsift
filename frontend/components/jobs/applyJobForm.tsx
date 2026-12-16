@@ -4,7 +4,7 @@ import { API_BASE_URL } from "@/lib/api";
 import { useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowRight, Check, FileText, LoaderCircle, ShieldCheck, UploadCloud, X } from "lucide-react";
+import { ArrowRight, Check, FileText, LoaderCircle, ShieldCheck, Sparkles, UploadCloud, X } from "lucide-react";
 import { useAuthStore } from "@/state/store";
 
 const MAX_RESUME_SIZE = 5 * 1024 * 1024;
@@ -16,10 +16,29 @@ const ApplyJobForm = ({ jobId, jobTitle }: { jobId: string; jobTitle?: string })
     const [stage, setStage] = useState<"idle" | "uploading" | "submitting">("idle");
     const [error, setError] = useState("");
     const [isDragging, setIsDragging] = useState(false);
+    const [isDrafting, setIsDrafting] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const router = useRouter();
     const user = useAuthStore((state) => state.user);
     const isLoading = stage !== "idle";
+
+    const generateCoverLetter = async () => {
+        if (coverLetter.trim() && !window.confirm("Replace your current cover letter with an AI draft?")) return;
+        setIsDrafting(true);
+        setError("");
+        try {
+            const response = await fetch(`${API_BASE_URL}/job/${jobId}/cover-letter`, { method: "POST", credentials: "include" });
+            const result = await response.json().catch(() => ({}));
+            const draft = result?.data?.coverLetter;
+            if (!response.ok || !result.success || typeof draft !== "string") throw new Error(result.message || "We couldn't draft a cover letter right now. Please try again.");
+            setCoverLetter(draft.slice(0, 5000));
+            toast.success("Draft ready. Please read and edit it before you apply.");
+        } catch (draftError) {
+            toast.error(draftError instanceof Error ? draftError.message : "We couldn't draft a cover letter right now.");
+        } finally {
+            setIsDrafting(false);
+        }
+    };
 
     const chooseResume = (file?: File) => {
         if (!file) return;
@@ -130,8 +149,9 @@ const ApplyJobForm = ({ jobId, jobTitle }: { jobId: string; jobTitle?: string })
             </section>
 
             <section>
-                <div className="mb-2 flex items-end justify-between gap-3"><div><label htmlFor="cover-letter" className="text-sm font-semibold text-slate-900">Cover letter <span className="font-normal text-slate-400">(optional)</span></label><p className="mt-0.5 text-xs text-slate-500">Briefly explain why this role is a good fit for you.</p></div><span className="shrink-0 text-xs text-slate-400">{coverLetter.length}/5000</span></div>
-                <textarea id="cover-letter" value={coverLetter} onChange={(event) => setCoverLetter(event.target.value.slice(0, 5000))} rows={7} maxLength={5000} placeholder="Hello hiring team,\n\nI’m interested in this role because…" disabled={isLoading} className="w-full resize-y rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm leading-6 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:ring-4 focus:ring-violet-100 disabled:bg-slate-50" />
+                <div className="mb-2 flex items-end justify-between gap-3"><div><label htmlFor="cover-letter" className="text-sm font-semibold text-slate-900">Cover letter <span className="font-normal text-slate-400">(optional)</span></label><p className="mt-0.5 text-xs text-slate-500">Briefly explain why this role is a good fit for you.</p></div><div className="flex shrink-0 items-center gap-3"><button type="button" onClick={generateCoverLetter} disabled={isLoading || isDrafting} className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-xs font-semibold text-violet-700 transition hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-60">{isDrafting ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}{isDrafting ? "Drafting…" : "Generate with AI"}</button><span className="text-xs text-slate-400">{coverLetter.length}/5000</span></div></div>
+                <p className="mb-2 text-[11px] text-slate-400">The AI draft uses only your profile and this job. Always check it before you submit.</p>
+                <textarea id="cover-letter" value={coverLetter} onChange={(event) => setCoverLetter(event.target.value.slice(0, 5000))} rows={7} maxLength={5000} placeholder="Hello hiring team,\n\nI’m interested in this role because…" disabled={isLoading || isDrafting} className="w-full resize-y rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm leading-6 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-violet-400 focus:ring-4 focus:ring-violet-100 disabled:bg-slate-50" />
             </section>
 
             {error && <p role="alert" className="rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm leading-5 text-rose-700">{error}</p>}
