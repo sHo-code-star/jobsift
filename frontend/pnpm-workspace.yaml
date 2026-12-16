@@ -12,8 +12,13 @@ allowBuilds:
   '@tailwindcss/oxide': true
   unrs-resolver: true
   sharp: true
+  # core-js only prints a banner on install; skip it.
+  core-js: false
 
 onlyBuiltDependencies:
   - '@tailwindcss/oxide'
   - unrs-resolver
   - sharp
+
+ignoredBuiltDependencies:
+  - core-js
