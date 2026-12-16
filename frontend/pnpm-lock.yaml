@@ -7,6 +7,7 @@ settings:
 overrides:
   '@types/react': 19.2.2
   '@types/react-dom': 19.2.2
+  '@babel/runtime': 7.29.19
 
 importers:
 
@@ -235,8 +236,8 @@ packages:
     engines: {node: '>=6.0.0'}
     hasBin: true
 
-  '@babel/runtime@7.29.20':
-    resolution: {integrity: sha512-Q7uQeXR2XfuvErVZpkPQR71QDIuQ7jNCDgERD8JWLWyREcNj3MGHnt8DMstJPlCnwx5SwNcDsg7ZB/5GqcW+LQ==}
+  '@babel/runtime@7.29.19':
+    resolution: {integrity: sha512-+JezpAGYSxs8/Yd+4fNxF/LkLzqd/YXn6RGpTsU4peX1EhXkUUYJ/A4fgEDh74BRCaznV/1jaN7ovUS+xN/Hbg==}
     engines: {node: '>=6.9.0'}
 
   '@babel/template@7.27.2':
@@ -3612,7 +3613,7 @@ snapshots:
     dependencies:
       '@babel/types': 7.28.5
 
-  '@babel/runtime@7.29.20': {}
+  '@babel/runtime@7.29.19': {}
 
   '@babel/template@7.27.2':
     dependencies:
@@ -5109,7 +5110,7 @@ snapshots:
 
   canvg@3.0.11:
     dependencies:
-      '@babel/runtime': 7.29.20
+      '@babel/runtime': 7.29.19
       '@types/raf': 3.4.3
       core-js: 3.51.0
       raf: 3.4.1
@@ -6077,7 +6078,7 @@ snapshots:
 
   jspdf@3.0.4:
     dependencies:
-      '@babel/runtime': 7.29.20
+      '@babel/runtime': 7.29.19
       fast-png: 6.4.0
       fflate: 0.8.4
     optionalDependencies:

@@ -5,6 +5,8 @@ packages:
 overrides:
   '@types/react': 19.2.2
   '@types/react-dom': 19.2.2
+  # Newest release is too new for the host's minimum-release-age policy.
+  '@babel/runtime': 7.29.19
 
 allowBuilds:
   '@tailwindcss/oxide': true
