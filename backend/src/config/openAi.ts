@@ -1,5 +1,12 @@
 import OpenAI from "openai";
 
+/**
+ * Alternative AI provider (OpenAI, default model gpt-4o-mini), kept so the AI
+ * features can be switched away from Gemini if needed. It is NOT used by any
+ * route at the moment: every live AI feature calls config/gemini.ts.
+ * Needs OPENAI_API_KEY and, optionally, OPENAI_MODEL.
+ */
+
 const openAi = async (prompt: string) => {
     const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
     const model = process.env.OPENAI_MODEL || "gpt-4o-mini";

@@ -36,13 +36,22 @@ dotenv.config();
 
 const app = express();
 
-const allowedOrigins = [
-    "http://localhost:3000",
-    "https://job-sift.vercel.app",
-    "https://jobsift-project.vercel.app",
-    "https://jobsift-rho.vercel.app",
-    "https://jobsift.revexstudio.tech",
-];
+// Browser origins allowed to call the API directly. Most browser traffic goes
+// through the frontend's /api/backend gateway (server to server, no CORS), so
+// this list only needs the real frontend domain and local development.
+// Extra origins can be added without a code change: ALLOWED_ORIGINS=https://a.com,https://b.com
+const allowedOrigins = Array.from(
+    new Set(
+        [
+            "http://localhost:3000",
+            "https://jobsift.revexstudio.tech",
+            process.env.FRONTEND_URL,
+            ...(process.env.ALLOWED_ORIGINS ?? "").split(","),
+        ]
+            .map((origin) => origin?.trim().replace(/\/+$/, ""))
+            .filter((origin): origin is string => Boolean(origin)),
+    ),
+);
 
 app.use(
     cors({

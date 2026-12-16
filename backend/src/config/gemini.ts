@@ -3,7 +3,7 @@ import customError from "../utils/customError";
 
 /**
  * The main Gemini model used by every AI feature in Jobsift
- * (resume analyzer, mock interview, matching prompts).
+ * (resume analyzer, mock interview, cover-letter drafts).
  */
 export const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
