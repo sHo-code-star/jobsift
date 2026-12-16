@@ -41,7 +41,7 @@ const SocialInfo = () => {
 
     const handleAddSocial = () => {
         if (socialLinks.length >= 6) {
-            return toast.error("You can only add up to 6 social links.");
+            return toast.error("You can only add up to 6 links.");
         }
 
         const updated = [...socialLinks, { platform: "", url: "", logo: "" }];
@@ -90,10 +90,10 @@ const SocialInfo = () => {
             );
 
             if (!response.ok) {
-                throw new Error("Failed to update social links");
+                throw new Error("Failed to update links");
             }
 
-            toast.success("Social links updated successfully!");
+            toast.success("Social and portfolio links updated successfully!");
         } catch (err: any) {
             toast.error("An error occurred while updating.");
             console.log(err);
@@ -110,7 +110,7 @@ const SocialInfo = () => {
                         <Link2 className="h-5 w-5" />
                     </div>
                     <div>
-                        <CardTitle className="text-base">Social links</CardTitle>
+                        <CardTitle className="text-base">Social and portfolio links</CardTitle>
                         <p className="mt-1 text-sm text-slate-500">Connect your professional profiles</p>
                     </div>
                 </div>
@@ -124,7 +124,7 @@ const SocialInfo = () => {
                                 size="icon"
                                 className="absolute right-3 top-3 h-8 w-8 cursor-pointer rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600"
                                 onClick={() => handleRemoveSocial(i)}
-                                aria-label="Remove social link"
+                                aria-label="Remove link"
                             >
                                 <Trash2 className="h-4 w-4" />
                             </Button>
