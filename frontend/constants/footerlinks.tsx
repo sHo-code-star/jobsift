@@ -14,6 +14,7 @@ export const footerNavigation = {
         { name: "About us", href: "/about" },
         { name: "Contact us", href: "/contact" },
         { name: "Privacy policy", href: "/privacy" },
+        { name: "Terms & conditions", href: "/terms" },
     ],
     social: [
         {

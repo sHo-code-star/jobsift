@@ -13,6 +13,7 @@ const helpLinks = [
     { href: "/verify-identity", title: "Identity verification", text: "Upload or check your documents" },
     { href: "/learning", title: "Learning materials", text: "CV, interview and job search guides" },
     { href: "/privacy", title: "Privacy policy", text: "How we handle your data" },
+    { href: "/terms", title: "Terms & conditions", text: "The rules for using JobSift" },
 ];
 
 export default function ContactPage() {

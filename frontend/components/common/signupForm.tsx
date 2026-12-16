@@ -273,6 +273,12 @@ const SignupForm = () => {
                         pending={pending}
                         className="mt-1 h-11 w-full rounded-xl text-sm font-semibold shadow-md shadow-violet-700/15"
                     />
+                    <p className="text-center text-[11px] leading-5 text-slate-500">
+                        By creating an account you agree to our{" "}
+                        <Link href="/terms" className="font-medium text-violet-700 hover:underline">Terms &amp; Conditions</Link>{" "}
+                        and{" "}
+                        <Link href="/privacy" className="font-medium text-violet-700 hover:underline">Privacy Policy</Link>.
+                    </p>
                 </div>
             </form>
             {role === "candidate" && (
