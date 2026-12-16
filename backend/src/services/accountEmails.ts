@@ -98,3 +98,31 @@ export function sendApplicationReceivedEmail(candidate: { email: string; name?: 
         }),
     });
 }
+
+export function sendDeadlineReminderEmail(
+    candidate: { email: string; name?: string },
+    job: { _id: unknown; title: string; companyName?: string; deadline: Date },
+) {
+    const when = new Date(job.deadline).toLocaleString("en-GB", {
+        timeZone: "Asia/Dhaka",
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        hour: "numeric",
+        minute: "2-digit",
+    });
+    sendQuietly({
+        to: candidate.email,
+        subject: `Closing soon: ${job.title}`,
+        html: brandedEmail({
+            heading: "A job you saved closes soon",
+            paragraphs: [
+                `Hi${candidate.name ? ` ${candidate.name}` : ""},`,
+                `"${job.title}"${job.companyName ? ` at ${job.companyName}` : ""} stops accepting applications on ${when} (Bangladesh time).`,
+                "If you're still interested, apply before the deadline.",
+            ],
+            button: { label: "View the job", path: `/job/${String(job._id)}` },
+            footnote: "You're receiving this because you saved this job on JobSift.",
+        }),
+    });
+}

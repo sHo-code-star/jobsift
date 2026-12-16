@@ -167,6 +167,8 @@ const jobSchema = new Schema(
                 ref: "User",
             },
         ],
+        // Candidates who already got the "deadline is close" e-mail for this job.
+        deadlineRemindersSent: { type: [{ type: Types.ObjectId, ref: "User" }], default: [], select: false },
     },
     {
         timestamps: true,

@@ -6,6 +6,7 @@ import { io, server } from "./app";
 import { ensureDefaultTaxonomy } from "./services/jobTaxonomy";
 import { syncVerifiedBadges } from "./services/identityDocuments";
 import { syncReplyPermissions } from "./services/chatRules";
+import { sendDeadlineReminders } from "./services/deadlineReminders";
 
 const port = process.env.PORT || 3001;
 const mongoUri = process.env.MONGO_URI!;
@@ -38,6 +39,10 @@ const startServer = async () => {
         }
         setInterval(() => void flushApplicationUpdates(io), 15000).unref();
         void flushApplicationUpdates(io);
+        // Deadline reminders for saved jobs: checked every hour.
+        const remind = () => void sendDeadlineReminders().catch((reminderError) => console.error("Deadline reminders failed:", reminderError));
+        setInterval(remind, 60 * 60 * 1000).unref();
+        remind();
 
         server.listen(port, () => {
             console.log(`🚀 Server running on port ${port}`);
