@@ -7,15 +7,17 @@ import {
 } from "@/state/store";
 import { debounce } from "@/utils/debounce";
 import { saveResume } from "@/utils/saveResume";
+import { downloadResumePdf } from "@/utils/downloadResumePdf";
 import {
     CloudUploadIcon,
     Download,
     Loader2,
     LayoutTemplate,
     Palette,
+    Printer,
 } from "lucide-react";
 import { useParams } from "next/navigation";
-import { ChangeEvent, useCallback } from "react";
+import { ChangeEvent, useCallback, useState } from "react";
 import { useReactToPrint } from "react-to-print";
 import { toast } from "sonner";
 import CustomSelect from "../common/customSelect";
@@ -56,6 +58,25 @@ const ResumeHeader: React.FC = () => {
         contentRef: printRef,
         documentTitle: resumeName ?? "Untitled",
     });
+    const [isExporting, setIsExporting] = useState(false);
+    const handleDownloadPdf = async () => {
+        const node = printRef?.current as HTMLElement | null;
+        if (!node) {
+            toast.error("The resume preview isn't ready yet.");
+            return;
+        }
+        setIsExporting(true);
+        try {
+            await downloadResumePdf(node, resumeName ?? "Resume");
+            toast.success("PDF downloaded");
+        } catch (error) {
+            console.error("PDF export failed:", error);
+            toast.error("Couldn't create the PDF here. Opening the print dialog instead.");
+            reactToPrintFn();
+        } finally {
+            setIsExporting(false);
+        }
+    };
     const resumeFormData = {
         about,
         educations,
@@ -178,9 +199,13 @@ const ResumeHeader: React.FC = () => {
                         <span className="hidden sm:inline">Save now</span>
                     </Button>
 
-                    <Button className="h-10 rounded-xl bg-violet-700 hover:bg-violet-800" onClick={reactToPrintFn}>
-                        <Download className="h-4 w-4" />
-                        Download
+                    <Button className="h-10 rounded-xl" variant="outline" onClick={() => reactToPrintFn()} title="Print or save with the browser">
+                        <Printer className="h-4 w-4" />
+                        <span className="hidden sm:inline">Print</span>
+                    </Button>
+                    <Button className="h-10 rounded-xl bg-violet-700 hover:bg-violet-800" onClick={handleDownloadPdf} disabled={isExporting}>
+                        {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                        Download PDF
                     </Button>
                 </div>
             </div>
