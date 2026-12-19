@@ -16,21 +16,25 @@ const GoProButton = ({ inDrawer = false }: { inDrawer?: boolean }) => {
     if (role && role !== "candidate") return null;
 
     const pro = hasAnyPlan(access);
-    const base = inDrawer ? "flex w-full justify-center" : "hidden sm:inline-flex";
+    // In the top bar it shrinks to a crown on small screens; the drawer shows the full button.
+    const base = inDrawer ? "flex w-full justify-center" : "inline-flex";
+    const label = inDrawer ? "" : "hidden sm:inline";
     return pro ? (
         <Link
             href="/pricing"
             title="Your JobSift plan"
-            className={`${base} h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 px-3 text-xs font-bold uppercase tracking-wide text-amber-950 shadow-sm shadow-amber-500/30`}
+            aria-label="Your JobSift Pro plan"
+            className={`${base} h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 px-2.5 sm:px-3 text-xs font-bold uppercase tracking-wide text-amber-950 shadow-sm shadow-amber-500/30`}
         >
-            <Crown className="h-3.5 w-3.5" /> Pro
+            <Crown className="h-3.5 w-3.5" /> <span className={label}>Pro</span>
         </Link>
     ) : (
         <Link
             href="/pricing"
-            className={`${base} h-9 items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3.5 text-sm font-semibold text-amber-800 transition hover:bg-amber-100`}
+            aria-label="Go Pro"
+            className={`${base} h-9 items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 sm:px-3.5 text-sm font-semibold text-amber-800 transition hover:bg-amber-100`}
         >
-            <Crown className="h-4 w-4" /> Go Pro
+            <Crown className="h-4 w-4" /> <span className={label}>Go Pro</span>
         </Link>
     );
 };

@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button";
 import { useSocket } from "@/context/socketContext";
 import { Feature, OrderStatus, Receipt, sendJson, taka } from "@/lib/premium";
 import { fetcherClient } from "@/utils/fetcherClient";
-import { Clock, Loader2, Smartphone, XCircle } from "lucide-react";
+import { Clock, Loader2, QrCode, Smartphone, XCircle } from "lucide-react";
 import Link from "next/link";
 import QRCode from "qrcode";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
+import PayApproval from "./payApproval";
 import ReceiptCard from "./receiptCard";
 
 interface Order {
@@ -30,6 +31,20 @@ const endedText: Partial<Record<OrderStatus, string>> = {
     cancelled: "This payment was cancelled. Nothing was charged.",
     failed: "This payment was stopped. Nothing was charged.",
 };
+
+// Phones and small screens pay on the same device; laptops show the QR code.
+const phoneQuery = "(max-width: 767px), (pointer: coarse)";
+function useIsPhone() {
+    return useSyncExternalStore(
+        (onChange) => {
+            const media = window.matchMedia(phoneQuery);
+            media.addEventListener("change", onChange);
+            return () => media.removeEventListener("change", onChange);
+        },
+        () => window.matchMedia(phoneQuery).matches,
+        () => false,
+    );
+}
 
 function useCountdown(until?: string) {
     const [now, setNow] = useState(() => Date.now());
@@ -55,6 +70,8 @@ const CheckoutView = () => {
     const [host, setHost] = useState("jobsift.revexstudio.tech");
     const [cancelling, setCancelling] = useState(false);
     const countdown = useCountdown(order?.expiresAt);
+    const isPhone = useIsPhone();
+    const [showQr, setShowQr] = useState(false);
 
     const load = useCallback((id: string) => {
         fetcherClient(`/payment/order/${encodeURIComponent(id)}`).then((res) => {
@@ -112,6 +129,7 @@ const CheckoutView = () => {
     };
 
     const nextLinks = order?.plan?.features ?? [];
+    const payToken = order?.payUrl ? order.payUrl.split("/pay/")[1] : "";
 
     return (
         <ContainerWrapper>
@@ -149,6 +167,16 @@ const CheckoutView = () => {
                             <p className="text-sm text-slate-700">{order.failureReason && order.status === "failed" ? `${order.failureReason}. ` : ""}{endedText[order.status]}</p>
                             <Button asChild><Link href="/pricing">Start again</Link></Button>
                         </div>
+                    ) : isPhone && !showQr && payToken ? (
+                        <div className="space-y-5 pt-5">
+                            <PayApproval token={payToken} embedded onFinished={() => load(order.tranId)} />
+                            <div className="space-y-2 border-t border-slate-100 pt-4 text-center">
+                                <button type="button" onClick={() => setShowQr(true)} className="inline-flex items-center gap-1.5 text-sm font-medium text-violet-700">
+                                    <QrCode className="h-4 w-4" /> Pay with a different phone instead
+                                </button>
+                                <p className="text-xs text-slate-500">You can also cancel this payment by tapping Decline.</p>
+                            </div>
+                        </div>
                     ) : (
                         <div className="grid gap-8 pt-6 md:grid-cols-[1fr_auto]">
                             <div className="space-y-5">
@@ -178,7 +206,11 @@ const CheckoutView = () => {
                                     <Button variant="outline" onClick={cancel} disabled={cancelling}>
                                         {cancelling ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Cancel payment
                                     </Button>
-                                    {order.payUrl ? (
+                                    {isPhone ? (
+                                        <button type="button" onClick={() => setShowQr(false)} className="text-sm font-medium text-violet-700 hover:underline">
+                                            Pay on this phone instead
+                                        </button>
+                                    ) : order.payUrl ? (
                                         <a href={order.payUrl} target="_blank" rel="noopener" className="text-sm font-medium text-violet-700 hover:underline">
                                             Open the payment page on this device
                                         </a>
