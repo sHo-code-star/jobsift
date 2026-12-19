@@ -8,6 +8,7 @@ import Job from "../models/job.model";
 import { IUserDocument } from "../models/model-types/userTypes";
 import User from "../models/user.model";
 import Session from "../models/session.model";
+import subscriptionsRouter from "./adminSubscriptions.routes";
 import { alertMatchingCandidates } from "../services/jobAlerts";
 import { notifyAdmins, notifyUser } from "../services/notify";
 import { sendDocumentsReviewedEmail } from "../services/accountEmails";
@@ -65,6 +66,9 @@ router.use((req, res, next) => {
     next();
 });
 
+// Pro plans: subscribers, payments, cancel and extend.
+router.use("/subscriptions", subscriptionsRouter);
+
 router.get("/dashboard", async (_req, res) => {
     const [users, jobs, pendingVerifications, pendingDocuments] = await Promise.all([
         User.countDocuments({ isDeleted: { $ne: true } }),
@@ -80,13 +84,19 @@ router.get("/dashboard", async (_req, res) => {
         }),
         User.countDocuments({ isDeleted: { $ne: true }, "identityVerification.status": "pending" }),
     ]);
+    const now = new Date();
+    const subscribers = await User.countDocuments({
+        role: "candidate",
+        isDeleted: { $ne: true },
+        $or: [{ "premium.interviewsUntil": { $gt: now } }, { "premium.learningUntil": { $gt: now } }],
+    });
     const byStatus = { draft: 0, pending: 0, published: 0, rejected: 0 };
     let applications = 0;
     for (const job of jobs) {
         byStatus[job._id as keyof typeof byStatus] = job.count;
         applications += job.applications;
     }
-    res.json({ data: { users, applications, byStatus, pendingVerifications, pendingDocuments } });
+    res.json({ data: { users, applications, byStatus, pendingVerifications, pendingDocuments, subscribers } });
 });
 
 const pendingJobs = { $or: [{ status: "pending" }, { status: null, isDraft: { $ne: true } }] };

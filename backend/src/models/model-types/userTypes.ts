@@ -45,7 +45,14 @@ interface IUser {
     };
     isIdentityVerified?: boolean;
     // Premium access (30-day passes) and fair-use counters.
-    premium?: { interviewsUntil?: Date; learningUntil?: Date };
+    premium?: {
+        interviewsUntil?: Date;
+        learningUntil?: Date;
+        interviewsReminded?: Date;
+        interviewsEndNoticed?: Date;
+        learningReminded?: Date;
+        learningEndNoticed?: Date;
+    };
     interviewMonth?: string;
     interviewsThisMonth?: number;
     practiceMonth?: string;

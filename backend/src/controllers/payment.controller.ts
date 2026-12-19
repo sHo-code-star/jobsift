@@ -6,6 +6,7 @@ import User from "../models/user.model";
 import { brandedEmail } from "../services/accountEmails";
 import { notifyUser } from "../services/notify";
 import { describeAccess, findPlan, grantPlan, PASS_DAYS, PlanId, PLANS } from "../services/premium";
+import { recordPurchase } from "../services/subscriptions";
 import { paymentMode, startCheckout as startSslcommerzCheckout, validatePayment } from "../services/sslcommerz";
 import customError from "../utils/customError";
 
@@ -80,6 +81,7 @@ async function completePayment(req: Request | null, paymentId: unknown, set: Rec
     const plan = planOf(paid.product);
     if (plan) {
         await grantPlan(paid.user, plan.id);
+        await recordPurchase(paid.user, plan, paid.tranId, paid.amount).catch((error) => console.error("[payments] history", error));
         if (req) {
             announce(req, paid);
             await notifyUser(req.io, {

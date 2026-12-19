@@ -7,6 +7,7 @@ import { ensureDefaultTaxonomy } from "./services/jobTaxonomy";
 import { syncVerifiedBadges } from "./services/identityDocuments";
 import { syncReplyPermissions } from "./services/chatRules";
 import { sendDeadlineReminders } from "./services/deadlineReminders";
+import { runSubscriptionCheck } from "./services/subscriptions";
 import { DIGEST_HOUR_DHAKA, dhakaHour, sendJobAlertDigests } from "./services/jobAlerts";
 
 const port = process.env.PORT || 3001;
@@ -51,6 +52,10 @@ const startServer = async () => {
         };
         setInterval(digest, 60 * 60 * 1000).unref();
         digest();
+        // Pro plans end on their own date; this sends the reminder and "plan ended" messages.
+        const checkPlans = () => void runSubscriptionCheck(io).catch((planError) => console.error("Plan check failed:", planError));
+        setInterval(checkPlans, 60 * 60 * 1000).unref();
+        checkPlans();
 
         server.listen(port, () => {
             console.log(`🚀 Server running on port ${port}`);

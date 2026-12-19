@@ -113,6 +113,11 @@ const userSchema = new Schema<IUserDocument, UserModel>(
         premium: {
             interviewsUntil: Date,
             learningUntil: Date,
+            // The end date each automatic e-mail was sent for, so it goes out once per pass.
+            interviewsReminded: Date,
+            interviewsEndNoticed: Date,
+            learningReminded: Date,
+            learningEndNoticed: Date,
         },
         // Fair-use counters for the paid AI features, per month (Bangladesh time).
         interviewMonth: String,
