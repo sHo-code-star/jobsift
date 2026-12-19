@@ -19,6 +19,7 @@ import chatRouter from "./routes/chat.routes";
 import companyRouter from "./routes/compnay.routes";
 import imageRouter from "./routes/image.routes";
 import interViewRouter from "./routes/interview.routes";
+import { paymentRouter, sslcommerzCallbackRouter } from "./routes/payment.routes";
 import jobRouter from "./routes/job.routes";
 import jobCategoryRouter from "./routes/jobCategory.routes";
 import matchjobRoute from "./routes/matchJob.routes";
@@ -53,6 +54,11 @@ const allowedOrigins = Array.from(
     ),
 );
 
+// SSLCommerz returns the customer with a form POST from its own domain, which
+// the CORS list below would refuse, so its callbacks are handled first.
+app.set("trust proxy", 1);
+app.use("/payment/sslcommerz", sslcommerzCallbackRouter);
+
 app.use(
     cors({
         origin: (origin, callback) => {
@@ -71,7 +77,6 @@ app.use("/interview", express.json({ limit: "1mb" }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
-app.set("trust proxy", 1);
 app.use(morgan("tiny"));
 app.use(userAgent.express());
 
@@ -152,6 +157,7 @@ app.use("/match-job", matchjobRoute);
 app.use("/upload-resume", uploadRouter);
 app.use("/notification", notificationRouter);
 app.use("/interview", interViewRouter);
+app.use("/payment", paymentRouter);
 
 app.use(globalErrorHandler);
 

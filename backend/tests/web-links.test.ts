@@ -25,7 +25,7 @@ describe("links typed without https://", () => {
         expect(res.status).toBe(200);
         const company = await Company.findById(recruiter.company).lean();
         expect(company?.website).toBe("https://revexstudio.tech/");
-        expect(company?.socialLinks?.[0]?.url).toBe("https://www.linkedin.com/company/revex-studio");
+        expect((company?.socialLinks?.[0] as { url?: string } | undefined)?.url).toBe("https://www.linkedin.com/company/revex-studio");
     });
 
     it("rejects text that isn't a link", async () => {

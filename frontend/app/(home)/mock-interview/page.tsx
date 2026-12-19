@@ -2,18 +2,36 @@
 
 import ContainerWrapper from "@/components/common/containerWrapper";
 import WorkspacePageHeading from "@/components/common/workspacePageHeading";
+import InterviewAllowance from "@/components/interview/interviewAllowance";
 import { Interview, interviewTypeLabel } from "@/components/interview/types";
 import { Button } from "@/components/ui/button";
 import { API_BASE_URL } from "@/lib/api";
 import { dateFormate } from "@/utils/dateFormate";
 import { fetcherClient } from "@/utils/fetcherClient";
-import { Loader2, Mic, Trash2 } from "lucide-react";
+import { CheckCircle2, Loader2, Mic, Trash2, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+// Shown after SSLCommerz sends the customer back here.
+const paymentMessages = {
+    success: { tone: "good", text: "Payment received. Your interviews have been added." },
+    failed: { tone: "bad", text: "The payment did not go through. You have not been charged for any interviews." },
+    cancelled: { tone: "bad", text: "Payment cancelled. Nothing was charged." },
+} as const;
+
 const Page = () => {
     const [interviews, setInterviews] = useState<Interview[] | null>(null);
+    const [payment, setPayment] = useState<keyof typeof paymentMessages | null>(null);
+
+    useEffect(() => {
+        const result = new URLSearchParams(window.location.search).get("payment");
+        if (!result || !(result in paymentMessages)) return;
+        window.history.replaceState(null, "", window.location.pathname);
+        // Shown on the next tick, after the page has rendered once.
+        const timer = window.setTimeout(() => setPayment(result as keyof typeof paymentMessages), 0);
+        return () => window.clearTimeout(timer);
+    }, []);
 
     useEffect(() => {
         fetcherClient("/interview").then((res) => {
@@ -52,6 +70,26 @@ const Page = () => {
                         </Button>
                     }
                 />
+
+                {payment ? (
+                    <div
+                        role="status"
+                        className={`flex items-start gap-3 rounded-2xl border p-4 text-sm ${
+                            paymentMessages[payment].tone === "good"
+                                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                                : "border-amber-200 bg-amber-50 text-amber-800"
+                        }`}
+                    >
+                        {paymentMessages[payment].tone === "good" ? (
+                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                        ) : (
+                            <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                        )}
+                        {paymentMessages[payment].text}
+                    </div>
+                ) : null}
+
+                <InterviewAllowance />
 
                 {interviews === null ? (
                     <div className="flex min-h-60 items-center justify-center">

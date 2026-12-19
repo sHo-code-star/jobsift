@@ -6,6 +6,7 @@ import InterViewModel from "../models/interview.model";
 import Job from "../models/job.model";
 import customError from "../utils/customError";
 import { publishedJobFilter } from "../utils/jobVisibility";
+import { InterviewBilling, returnInterview, useInterview } from "../services/interviewQuota";
 
 const INTERVIEW_TYPES = ["technical", "behavioural", "mixed"] as const;
 const MIN_QUESTIONS = 3;
@@ -60,8 +61,10 @@ export const generateInterview = async (
     res: Response,
     next: NextFunction,
 ) => {
+    const userId = authUserId(req);
+    // Set once an interview is taken from the allowance; given back if anything fails.
+    let billing: InterviewBilling | null = null;
     try {
-        const userId = authUserId(req);
         if ((req.user as { role?: string })?.role !== "candidate") {
             return next(
                 customError(403, "Only candidates can practise mock interviews."),
@@ -107,6 +110,17 @@ export const generateInterview = async (
             );
         }
 
+        // Two free interviews a month, then paid credits.
+        billing = await useInterview(userId);
+        if (!billing) {
+            return next(
+                customError(
+                    402,
+                    "You have used this month's free mock interviews. Buy an interview pack to continue.",
+                ),
+            );
+        }
+
         const techstack = ((job.skillsRequired ?? []) as unknown as {
             name?: string;
         }[])
@@ -136,6 +150,8 @@ Return only a JSON array of strings, for example: ["Question 1", "Question 2"]`)
 
         const questions = toStringList(parseModelJson(raw, "array"), amount);
         if (questions.length === 0) {
+            await returnInterview(userId, billing);
+            billing = null;
             return next(
                 customError(502, "Could not generate questions. Please try again."),
             );
@@ -150,7 +166,9 @@ Return only a JSON array of strings, for example: ["Question 1", "Question 2"]`)
             questions,
             jobid: job._id,
             userid: userId,
+            billing,
         });
+        billing = null;
 
         return res.status(201).json({
             success: true,
@@ -158,6 +176,7 @@ Return only a JSON array of strings, for example: ["Question 1", "Question 2"]`)
             data: interview,
         });
     } catch (err) {
+        if (billing) await returnInterview(userId, billing).catch(() => undefined);
         next(err);
     }
 };

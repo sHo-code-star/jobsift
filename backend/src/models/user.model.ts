@@ -109,6 +109,10 @@ const userSchema = new Schema<IUserDocument, UserModel>(
             preferredLocation: String,
             expectedSalary: Number,
         },
+        // Mock interviews: a few free ones each month, then paid credits.
+        interviewCredits: { type: Number, default: 0, min: 0 },
+        freeInterviewMonth: String,
+        freeInterviewsUsed: { type: Number, default: 0, min: 0 },
         socialLinks: [
             {
                 platform: {

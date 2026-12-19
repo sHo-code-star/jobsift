@@ -56,7 +56,7 @@ async function approvedApplication() {
     const job = await createPublishedJob(recruiter);
     const candidateAgent = await signIn(candidate.email);
     await candidateAgent.post(`/job/apply/${job._id}`).send({ resume: "https://example.com/cv.pdf" });
-    const applicationId = String((await Job.findById(job._id).lean())?.applicants?.[0]?._id);
+    const applicationId = String(((await Job.findById(job._id).lean())?.applicants?.[0] as { _id?: unknown } | undefined)?._id);
     const recruiterAgent = await signIn(recruiter.email);
     const res = await recruiterAgent.patch(`/job/${job._id}/applicants/${applicationId}/status`).send({ status: "hired" });
     expect(res.status).toBe(200);

@@ -44,6 +44,10 @@ interface IUser {
         reviewedAt?: Date;
     };
     isIdentityVerified?: boolean;
+    // Mock interview allowance: free interviews used this month, plus paid credits.
+    interviewCredits?: number;
+    freeInterviewMonth?: string;
+    freeInterviewsUsed?: number;
     hasTradeLicence?: boolean;
     hasVerifiedBadge?: boolean;
     jobPreferences?: {

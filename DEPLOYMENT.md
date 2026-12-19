@@ -52,6 +52,12 @@ GEMINI_FALLBACK_MODELS=   # optional, comma-separated
 OPENAI_API_KEY=           # optional, only for the unused alternative provider
 OPENAI_MODEL=             # optional
 
+# Payments (SSLCommerz, for mock interview packs)
+SSLCZ_STORE_ID=           # from the SSLCommerz sandbox (or live) store
+SSLCZ_STORE_PASSWORD=
+SSLCZ_IS_LIVE=false       # true only with a live merchant store
+BACKEND_PUBLIC_URL=https://starry-plum-elk-26.hostingersite.com   # where SSLCommerz sends customers back
+
 # Files
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=

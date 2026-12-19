@@ -48,7 +48,7 @@ describe("opening an applicant's resume", () => {
         const candidateAgent = await signIn(candidate.email);
         const oldStyle = "https://res.cloudinary.com/test/image/upload/v1797107212/resumes/jbcfgjjw6tow5fl5qwmg.pdf";
         expect((await candidateAgent.post(`/job/apply/${job._id}`).send({ resume: oldStyle })).status).toBeLessThan(300);
-        const applicationId = String((await Job.findById(job._id).lean())?.applicants?.[0]?._id);
+        const applicationId = String(((await Job.findById(job._id).lean())?.applicants?.[0] as { _id?: unknown } | undefined)?._id);
 
         const recruiterAgent = await signIn(recruiter.email);
         const res = await recruiterAgent.get(`/job/${job._id}/applicants/${applicationId}/resume`);
