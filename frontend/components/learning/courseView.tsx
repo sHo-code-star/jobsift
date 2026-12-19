@@ -60,7 +60,7 @@ function LessonBody({ body }: { body: string }) {
         }
     }
     flush();
-    return <div className="space-y-4 text-[15px] leading-7 text-slate-700">{blocks.map((block, index) => <Fragment key={index}>{block}</Fragment>)}</div>;
+    return <div className="space-y-4 break-words text-[15px] leading-7 text-slate-700">{blocks.map((block, index) => <Fragment key={index}>{block}</Fragment>)}</div>;
 }
 
 const doneKey = (slug: string) => `jobsift:course:${slug}`;
@@ -116,8 +116,8 @@ const CourseView = ({ slug }: { slug: string }) => {
                 ) : state === "missing" || !course || !lesson ? (
                     <p className="mt-10 text-center text-sm text-slate-600">This learning path was not found.</p>
                 ) : (
-                    <div className="mt-5 grid gap-8 lg:grid-cols-[280px_1fr]">
-                        <aside className="space-y-4 lg:sticky lg:top-28 lg:self-start">
+                    <div className="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-[280px_minmax(0,1fr)]">
+                        <aside className="min-w-0 space-y-4 lg:sticky lg:top-28 lg:self-start">
                             <div>
                                 <h1 className="text-xl font-semibold leading-snug text-slate-900">{course.title}</h1>
                                 <p className="mt-2 text-sm text-slate-600">{course.summary}</p>
