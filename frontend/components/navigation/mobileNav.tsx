@@ -5,6 +5,7 @@ import { navbarItems } from "@/constants/navbar";
 import { MenuIcon, X } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
+import GoProButton from "../premium/goProButton";
 import LoginInButton from "../common/loginInButton";
 import { useAuthStore } from "@/state/store";
 import { Button } from "../ui/button";
@@ -91,6 +92,9 @@ function MobileNavContent() {
                             <Button asChild variant="outline">
                                 <Link href="/learning">Learning materials</Link>
                             </Button>
+                        </NavigationMenuItem>
+                        <NavigationMenuItem className="w-full">
+                            <GoProButton inDrawer />
                         </NavigationMenuItem>
                         <NavigationMenuItem className="mt-2 w-full">
                             <LoginInButton inDrawer />

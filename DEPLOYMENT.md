@@ -52,8 +52,13 @@ GEMINI_FALLBACK_MODELS=   # optional, comma-separated
 OPENAI_API_KEY=           # optional, only for the unused alternative provider
 OPENAI_MODEL=             # optional
 
-# Payments (mock interview packs). Without SSLCommerz details, packs are sold in
-# test mode: a JobSift test checkout where no money moves. PAYMENT_MODE=off disables buying.
+# Payments for the Pro plans (Interview Pro ৳149, Learning Pro ৳99, JobSift Pro ৳199;
+# 30 days each, candidates only). Without SSLCommerz details, plans are sold through
+# JobSift Pay: a QR checkout approved on the phone with an e-mailed one-time code,
+# in test mode (no money moves). PAYMENT_MODE=off disables buying.
+# Job alerts need no settings: matching candidates get an in-app notification when a
+# job is approved, and a daily digest e-mail at 9am Bangladesh time (FRONTEND_URL is
+# used for the links).
 PAYMENT_MODE=             # optional: off
 SSLCZ_STORE_ID=           # from the SSLCommerz sandbox (or live) store
 SSLCZ_STORE_PASSWORD=

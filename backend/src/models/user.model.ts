@@ -109,10 +109,18 @@ const userSchema = new Schema<IUserDocument, UserModel>(
             preferredLocation: String,
             expectedSalary: Number,
         },
-        // Mock interviews: a few free ones each month, then paid credits.
-        interviewCredits: { type: Number, default: 0, min: 0 },
-        freeInterviewMonth: String,
-        freeInterviewsUsed: { type: Number, default: 0, min: 0 },
+        // Premium features: each is open until its date (30-day passes).
+        premium: {
+            interviewsUntil: Date,
+            learningUntil: Date,
+        },
+        // Fair-use counters for the paid AI features, per month (Bangladesh time).
+        interviewMonth: String,
+        interviewsThisMonth: { type: Number, default: 0, min: 0 },
+        practiceMonth: String,
+        practiceThisMonth: { type: Number, default: 0, min: 0 },
+        // Daily job-alert digest e-mails; in-app alerts are always sent.
+        jobAlertEmails: { type: Boolean, default: true },
         socialLinks: [
             {
                 platform: {

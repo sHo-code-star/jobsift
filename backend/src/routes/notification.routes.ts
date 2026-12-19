@@ -1,7 +1,10 @@
 import { Router } from "express";
 import {
     getNotificationsController,
+    getJobAlertSettings,
     getSocketTokenController,
+    unsubscribeJobAlerts,
+    updateJobAlertSettings,
     markAllNotificationsReadController,
     markNotificationReadController,
 } from "../controllers/notification.controller";
@@ -21,6 +24,11 @@ notificationRouter.get(
     authecticationMiddleware,
     getSocketTokenController
 );
+// Job alerts: the daily digest e-mail setting, and the e-mail's unsubscribe link.
+notificationRouter.get("/job-alerts", setAuthorization, authecticationMiddleware, getJobAlertSettings);
+notificationRouter.patch("/job-alerts", setAuthorization, authecticationMiddleware, updateJobAlertSettings);
+notificationRouter.post("/job-alerts/unsubscribe", unsubscribeJobAlerts);
+
 notificationRouter.patch(
     "/read-all",
     setAuthorization,

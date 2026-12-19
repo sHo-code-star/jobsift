@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
-import { Check, Minus, Sparkles } from "lucide-react";
+import { Check, Crown, Minus, Sparkles } from "lucide-react";
+import Link from "next/link";
 
 type MatchFactor = { key: string; label: string; score: number; detail: string };
 
@@ -161,6 +162,7 @@ export function JobMatchCard({ match }: { match: JobMatch }) {
     const percent = match.matchPercent;
     const level = levelOf(percent);
     const factors = match.matchFactors ?? [];
+    const missing = match.missingSkills ?? [];
     return (
         <div className={cn("rounded-2xl p-1.5", level.soft)} aria-label="Your match for this job">
             <div className="flex items-end justify-between gap-3 px-3.5 pb-3 pt-2.5">
@@ -183,6 +185,27 @@ export function JobMatchCard({ match }: { match: JobMatch }) {
                         </div>
                     ))}
                 </dl>
+            )}
+            {missing.length > 0 && (
+                <div className="mt-1.5 rounded-xl bg-white px-4 py-3.5">
+                    <p className="flex items-center justify-between gap-2 text-sm font-semibold text-slate-800">
+                        Skills to practise
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">
+                            <Crown className="h-3 w-3" /> Pro
+                        </span>
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                        {missing.slice(0, 6).map((skill) => (
+                            <Link
+                                key={skill}
+                                href={`/learning/practice?skill=${encodeURIComponent(skill)}`}
+                                className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-800 ring-1 ring-inset ring-violet-100 hover:bg-violet-100"
+                            >
+                                Practise {skill}
+                            </Link>
+                        ))}
+                    </div>
+                </div>
             )}
         </div>
     );

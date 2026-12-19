@@ -6,7 +6,8 @@ import { BrainCircuit, Loader2, MessagesSquare, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import InterviewAllowance, { InterviewQuota, interviewsLeft } from "./interviewAllowance";
+import InterviewAccess from "../premium/interviewAccess";
+import { usePremium } from "@/hooks/use-premium";
 import { Interview, interviewTypeLabel } from "./types";
 
 const typeOptions: {
@@ -26,9 +27,8 @@ const InterviewSetupForm = ({ jobId }: { jobId: string }) => {
     const [type, setType] = useState<Interview["type"]>("mixed");
     const [amount, setAmount] = useState(5);
     const [loading, setLoading] = useState(false);
-    const [quota, setQuota] = useState<InterviewQuota | null>(null);
-    const [quotaKey, setQuotaKey] = useState(0);
-    const outOfInterviews = quota !== null && interviewsLeft(quota) === 0;
+    const { access, refresh } = usePremium();
+    const outOfInterviews = Boolean(access && access.interviews.usedThisMonth >= access.interviews.monthlyLimit);
 
     const onSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -42,7 +42,7 @@ const InterviewSetupForm = ({ jobId }: { jobId: string }) => {
             });
             const json = await res.json();
             if (!res.ok || !json?.success) {
-                if (res.status === 402) setQuotaKey((key) => key + 1);
+                if (res.status === 402 || res.status === 429) refresh();
                 toast.error(json?.message || "Could not prepare the interview. Please try again.");
                 setLoading(false);
                 return;
@@ -56,7 +56,10 @@ const InterviewSetupForm = ({ jobId }: { jobId: string }) => {
 
     return (
         <div className="space-y-5">
-        <InterviewAllowance refreshKey={quotaKey} onChange={setQuota} />
+        <InterviewAccess access={access} />
+        {access === undefined ? (
+            <div className="flex min-h-40 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-violet-700" /></div>
+        ) : !access?.interviews.active ? null : (
         <form onSubmit={onSubmit} className="space-y-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
             <fieldset>
                 <legend className="text-sm font-semibold text-slate-900">Interview focus</legend>
@@ -107,7 +110,7 @@ const InterviewSetupForm = ({ jobId }: { jobId: string }) => {
 
             {outOfInterviews ? (
                 <p className="text-sm text-amber-700">
-                    You have used this month&apos;s free interviews. Buy an interview pack above to continue.
+                    You have used this month&apos;s fair-use limit of interviews. It resets on the 1st of next month.
                 </p>
             ) : null}
             <Button type="submit" size="lg" disabled={loading || outOfInterviews}>
@@ -120,6 +123,7 @@ const InterviewSetupForm = ({ jobId }: { jobId: string }) => {
                 )}
             </Button>
         </form>
+        )}
         </div>
     );
 };

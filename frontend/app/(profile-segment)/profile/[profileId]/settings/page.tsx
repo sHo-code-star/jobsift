@@ -1,4 +1,5 @@
 import SettingButtons from "@/components/profile/settingButtons";
+import CandidateSettings from "@/components/premium/candidateSettings";
 import WorkspacePageHeading from "@/components/common/workspacePageHeading";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Settings2, Sparkles } from "lucide-react";
@@ -8,7 +9,7 @@ const Page = () => {
         <div className="mx-auto w-full max-w-5xl space-y-6 pb-10">
             <WorkspacePageHeading
                 title="Settings"
-                description="Control how your profile is presented to employers."
+                description="Control your profile, job alerts and plan."
                 icon={<Settings2 className="h-5 w-5" />}
             />
             <Card className="max-w-3xl rounded-2xl border-slate-200 shadow-sm shadow-slate-900/[0.03]">
@@ -28,6 +29,7 @@ const Page = () => {
                     />
                 </CardContent>
             </Card>
+            <CandidateSettings />
         </div>
     );
 };

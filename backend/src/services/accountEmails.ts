@@ -5,11 +5,15 @@ const escapeHtml = (text: string) => String(text ?? "").replace(/[&<>"']/g, (cha
 const siteUrl = (path = "") => (process.env.FRONTEND_URL || "https://jobsift.revexstudio.tech").replace(/\/$/, "") + path;
 
 /** A simple branded email that renders well in Gmail and on phones. */
-export function brandedEmail({ heading, paragraphs, button, footnote }: {
+export function brandedEmail({ heading, paragraphs, button, footnote, items, unsubscribeUrl }: {
     heading: string;
     paragraphs: string[];
     button?: { label: string; path: string };
     footnote?: string;
+    // Optional list of linked items, e.g. jobs in a digest.
+    items?: { title: string; detail: string; path: string }[];
+    // Shown as an "Unsubscribe" link in the footer (a full URL).
+    unsubscribeUrl?: string;
 }) {
     return `<!doctype html><html><body style="margin:0;background:#f4f5fb;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px"><tr><td align="center">
@@ -18,9 +22,10 @@ export function brandedEmail({ heading, paragraphs, button, footnote }: {
 <tr><td style="padding:28px 24px">
 <h1 style="margin:0 0 16px;font-size:20px;line-height:1.3;color:#0f172a">${escapeHtml(heading)}</h1>
 ${paragraphs.map((text) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#334155">${escapeHtml(text)}</p>`).join("")}
+${(items ?? []).map((item) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 10px;border:1px solid #e2e8f0;border-radius:12px"><tr><td style="padding:12px 14px"><a href="${escapeHtml(siteUrl(item.path))}" style="font-size:15px;font-weight:bold;color:#6d28d9;text-decoration:none">${escapeHtml(item.title)}</a><div style="margin-top:4px;font-size:13px;color:#64748b">${escapeHtml(item.detail)}</div></td></tr></table>`).join("")}
 ${button ? `<p style="margin:22px 0 6px"><a href="${escapeHtml(siteUrl(button.path))}" style="display:inline-block;background:#6d28d9;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 20px;border-radius:10px">${escapeHtml(button.label)}</a></p>` : ""}
 </td></tr>
-<tr><td style="padding:16px 24px;background:#f8fafc;font-size:12px;line-height:1.5;color:#64748b">${escapeHtml(footnote ?? "You're receiving this because you have a JobSift account.")}</td></tr>
+<tr><td style="padding:16px 24px;background:#f8fafc;font-size:12px;line-height:1.5;color:#64748b">${escapeHtml(footnote ?? "You're receiving this because you have a JobSift account.")}${unsubscribeUrl ? ` <a href="${escapeHtml(unsubscribeUrl)}" style="color:#64748b">Unsubscribe</a>` : ""}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 

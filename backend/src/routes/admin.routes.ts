@@ -8,6 +8,7 @@ import Job from "../models/job.model";
 import { IUserDocument } from "../models/model-types/userTypes";
 import User from "../models/user.model";
 import Session from "../models/session.model";
+import { alertMatchingCandidates } from "../services/jobAlerts";
 import { notifyAdmins, notifyUser } from "../services/notify";
 import { sendDocumentsReviewedEmail } from "../services/accountEmails";
 import customError from "../utils/customError";
@@ -275,6 +276,8 @@ router.patch("/jobs/:id", async (req, res) => {
             link: `/profile/${job.recruiter}/my-jobs?page=1&status=${status}`,
         });
     }
+    // Tell matching candidates about the new job (in the background).
+    if (status === "published") void alertMatchingCandidates(req.io, [job._id]);
     res.json({ success: true });
 });
 
@@ -353,6 +356,7 @@ router.post("/jobs/bulk", async (req, res) => {
             : `Your job "${job.title}" was not approved. Reason: ${reason.trim()}`,
         link: `/profile/${job.recruiter}/my-jobs?page=1&status=${status}`,
     })));
+    if (status === "published") void alertMatchingCandidates(req.io, jobs.map((job) => job._id));
     res.json({ success: true, data: { updated: result.modifiedCount, skipped: uniqueIds.length - result.modifiedCount } });
 });
 

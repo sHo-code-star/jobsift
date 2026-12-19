@@ -44,10 +44,14 @@ interface IUser {
         reviewedAt?: Date;
     };
     isIdentityVerified?: boolean;
-    // Mock interview allowance: free interviews used this month, plus paid credits.
-    interviewCredits?: number;
-    freeInterviewMonth?: string;
-    freeInterviewsUsed?: number;
+    // Premium access (30-day passes) and fair-use counters.
+    premium?: { interviewsUntil?: Date; learningUntil?: Date };
+    interviewMonth?: string;
+    interviewsThisMonth?: number;
+    practiceMonth?: string;
+    practiceThisMonth?: number;
+    // Daily job-alert digest e-mails (in-app alerts are always on).
+    jobAlertEmails?: boolean;
     hasTradeLicence?: boolean;
     hasVerifiedBadge?: boolean;
     jobPreferences?: {

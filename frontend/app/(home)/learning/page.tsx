@@ -14,10 +14,11 @@ import {
     Sparkles,
 } from "lucide-react";
 import ContainerWrapper from "@/components/common/containerWrapper";
+import ProLearning from "@/components/learning/proLearning";
 
 export const metadata: Metadata = {
     title: "Learning materials | JobSift",
-    description: "Free courses, guides and tools to build your skills and get hired.",
+    description: "Learning paths, AI practice, free courses, guides and tools to build your skills and get hired.",
 };
 
 type Resource = { name: string; href: string; description: string; tag: string };
@@ -116,14 +117,17 @@ const Page = () => {
                         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-violet-700">Resources</p>
                         <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Learning materials</h1>
                         <p className="mt-3 text-[15px] leading-relaxed text-slate-600">
-                            Free courses, practical guides and JobSift tools to help you build skills,
-                            improve your CV and get ready for interviews.
+                            Job-focused learning paths and AI practice with Learning Pro, plus free courses,
+                            practical guides and JobSift tools to help you get ready for interviews.
                         </p>
                     </div>
                 </ContainerWrapper>
             </section>
 
             <ContainerWrapper>
+                {/* Premium: learning paths and AI practice */}
+                <ProLearning />
+
                 {/* JobSift tools */}
                 <section className="mt-10">
                     <h2 className="text-lg font-semibold">Practise on JobSift</h2>

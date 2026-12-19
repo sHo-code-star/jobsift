@@ -19,7 +19,8 @@ import chatRouter from "./routes/chat.routes";
 import companyRouter from "./routes/compnay.routes";
 import imageRouter from "./routes/image.routes";
 import interViewRouter from "./routes/interview.routes";
-import { paymentRouter, sslcommerzCallbackRouter } from "./routes/payment.routes";
+import learningRouter from "./routes/learning.routes";
+import { jobsiftPayRouter, paymentRouter, premiumRouter, sslcommerzCallbackRouter } from "./routes/payment.routes";
 import jobRouter from "./routes/job.routes";
 import jobCategoryRouter from "./routes/jobCategory.routes";
 import matchjobRoute from "./routes/matchJob.routes";
@@ -158,6 +159,9 @@ app.use("/upload-resume", uploadRouter);
 app.use("/notification", notificationRouter);
 app.use("/interview", interViewRouter);
 app.use("/payment", paymentRouter);
+app.use("/premium", premiumRouter);
+app.use("/jobsift-pay", jobsiftPayRouter);
+app.use("/learning", learningRouter);
 
 app.use(globalErrorHandler);
 

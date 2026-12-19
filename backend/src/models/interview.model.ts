@@ -37,8 +37,9 @@ const interviewSchema = new mongoose.Schema(
             ref: "Job",
             required: true,
         },
-        // Whether this interview used a free monthly interview or a paid credit.
-        billing: { type: String, enum: ["free", "paid"] },
+        // How the interview was paid for: "pro" for a premium pass (older
+        // records may say "free" or "paid" from the earlier interview packs).
+        billing: { type: String, enum: ["free", "paid", "pro"] },
         status: {
             type: String,
             enum: ["ready", "completed"],

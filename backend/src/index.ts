@@ -7,6 +7,7 @@ import { ensureDefaultTaxonomy } from "./services/jobTaxonomy";
 import { syncVerifiedBadges } from "./services/identityDocuments";
 import { syncReplyPermissions } from "./services/chatRules";
 import { sendDeadlineReminders } from "./services/deadlineReminders";
+import { DIGEST_HOUR_DHAKA, dhakaHour, sendJobAlertDigests } from "./services/jobAlerts";
 
 const port = process.env.PORT || 3001;
 const mongoUri = process.env.MONGO_URI!;
@@ -43,6 +44,13 @@ const startServer = async () => {
         const remind = () => void sendDeadlineReminders().catch((reminderError) => console.error("Deadline reminders failed:", reminderError));
         setInterval(remind, 60 * 60 * 1000).unref();
         remind();
+        // Job-alert digest e-mails: checked hourly, sent once a day at 9am Bangladesh time.
+        const digest = () => {
+            if (dhakaHour() !== DIGEST_HOUR_DHAKA) return;
+            void sendJobAlertDigests().catch((digestError) => console.error("Job alert digests failed:", digestError));
+        };
+        setInterval(digest, 60 * 60 * 1000).unref();
+        digest();
 
         server.listen(port, () => {
             console.log(`🚀 Server running on port ${port}`);

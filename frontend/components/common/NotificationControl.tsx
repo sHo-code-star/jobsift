@@ -34,6 +34,12 @@ const getPresentation = (notification: Notice) => {
     if (message.startsWith("New application received")) {
         return { title: "New candidate application", Icon: FileCheck2, tone: "bg-violet-50 text-violet-700" };
     }
+    if (message.startsWith("New job for you")) {
+        return { title: "New job match", Icon: Sparkles, tone: "bg-violet-50 text-violet-700" };
+    }
+    if (message.startsWith("Payment received")) {
+        return { title: "Payment received", Icon: Check, tone: "bg-emerald-50 text-emerald-700" };
+    }
     if (message.startsWith("Your application for")) {
         return { title: "Application status updated", Icon: BriefcaseBusiness, tone: "bg-blue-50 text-blue-700" };
     }
