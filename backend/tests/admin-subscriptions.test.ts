@@ -130,3 +130,17 @@ describe("automatic plan endings", () => {
         expect((await runSubscriptionCheck(undefined)).endings).toBe(0);
     });
 });
+
+describe("admin: payments log", () => {
+    it("shows unapproved checkouts as timed out once their 10 minutes are up", async () => {
+        const candidate = await createAccount("candidate");
+        await Payment.create({ user: candidate._id, product: "jobsift-pro", amount: 199, status: "pending", tranId: "JS-OLD", expiresAt: new Date(Date.now() - 60 * 1000) });
+        await Payment.create({ user: candidate._id, product: "interview-pack", amount: 149, status: "paid", paidAt: new Date(), tranId: "JS-PACK" });
+        const agent = await adminAgent();
+
+        const rows = (await agent.get("/admin/subscriptions/payments")).body.data;
+        expect(rows.find((row: { tranId: string }) => row.tranId === "JS-OLD")).toMatchObject({ status: "expired" });
+        expect(rows.find((row: { tranId: string }) => row.tranId === "JS-PACK")).toMatchObject({ planName: "Interview pack (old)" });
+        expect((await agent.get("/admin/subscriptions/summary")).body.data.pendingCheckouts).toBe(0);
+    });
+});

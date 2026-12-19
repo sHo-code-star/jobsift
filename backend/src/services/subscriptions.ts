@@ -1,4 +1,5 @@
 import { Server } from "socket.io";
+import Payment from "../models/payment.model";
 import SubscriptionEvent from "../models/subscriptionEvent.model";
 import User from "../models/user.model";
 import sendEmail from "../libs/sendEmail";
@@ -23,6 +24,15 @@ type Candidate = { _id: { toString(): string }; name?: string; email?: string; p
 const featureList = (features: Feature[]) => features.map((feature) => featureNames[feature]).join(" and ");
 const longDate = (date: Date) =>
     date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" });
+
+/** Checkouts nobody approved within their 10 minutes are marked "expired" (timed out). */
+export async function expireStaleCheckouts(now = new Date()) {
+    const result = await Payment.updateMany(
+        { status: "pending", expiresAt: { $lte: now } },
+        { $set: { status: "expired", failureReason: "Not approved within 10 minutes" } },
+    );
+    return result.modifiedCount;
+}
 
 /** "interviews", "learning" or "all" from a request, as a list of features. */
 export function parseFeatures(value: unknown): Feature[] | null {
@@ -128,6 +138,7 @@ export async function extendSubscription(io: Server | undefined, userId: string,
  * 3 days before the end and one "plan ended" message, and logs both.
  */
 export async function runSubscriptionCheck(io: Server | undefined, now = new Date()) {
+    await expireStaleCheckouts(now);
     const soon = new Date(now.getTime() + REMINDER_DAYS * DAY);
     const recent = new Date(now.getTime() - 7 * DAY); // Older endings were handled (or are too old to mention).
     const people = new Map<string, { user: Candidate; ending: Feature[]; ended: Feature[] }>();

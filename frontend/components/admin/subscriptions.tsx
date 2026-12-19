@@ -51,6 +51,8 @@ const eventText: Record<Event["action"], string> = {
     purchased: "Bought", extended: "Extended by admin", cancelled: "Cancelled by admin",
     "ending-soon": "Reminder sent: ending soon", expired: "Ended automatically",
 };
+const methodLabel = (row: { method?: string; provider?: string }) =>
+    row.method ?? (row.provider === "test" ? "Test checkout" : row.provider === "sslcommerz" ? "SSLCommerz" : "JobSift Pay");
 const featureLabel = (features: Feature[]) => features.map((feature) => (feature === "interviews" ? "Interview Pro" : "Learning Pro")).join(" + ");
 
 function Pill({ value, label }: { value: string; label?: string }) {
@@ -318,25 +320,23 @@ export default function Subscriptions({ revision, onChanged }: { revision: numbe
                     </li>)}
                 </ul>
             ) : (
-                <div className="overflow-x-auto">
-                    <table className="w-full min-w-[640px] text-sm">
-                        <thead><tr className="border-b border-slate-100 text-left text-xs text-slate-500">
-                            <th className="px-4 py-2 font-medium">Customer</th><th className="px-4 py-2 font-medium">Plan</th>
-                            <th className="px-4 py-2 font-medium">Amount</th><th className="px-4 py-2 font-medium">Date</th><th className="px-4 py-2 font-medium">Status</th>
-                        </tr></thead>
-                        <tbody className="divide-y divide-slate-100">
-                            {(rows.data as PaymentRow[]).map((row) => <tr key={row._id}>
-                                <td className="px-4 py-2.5"><p className="font-medium text-slate-900">{row.user?.name || row.user?.email || "Deleted user"}</p>
-                                    <p className="text-xs text-slate-500">{row.tranId}</p></td>
-                                <td className="px-4 py-2.5 text-slate-700">{row.planName}<p className="text-xs text-slate-500">{row.method ?? row.provider}</p></td>
-                                <td className="px-4 py-2.5 font-semibold text-slate-900 tabular-nums">{taka(row.amount)}</td>
-                                <td className="px-4 py-2.5 text-slate-600">{dateLabel(row.paidAt ?? row.createdAt)}</td>
-                                <td className="px-4 py-2.5"><Pill value={row.status} label={row.status === "expired" ? "timed out" : row.status} />
-                                    {row.failureReason ? <p className="mt-0.5 text-xs text-slate-500">{row.failureReason}</p> : null}</td>
-                            </tr>)}
-                        </tbody>
-                    </table>
-                </div>
+                <ul className="divide-y divide-slate-100">
+                    {(rows.data as PaymentRow[]).map((row) => <li key={row._id} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-3 sm:flex-nowrap">
+                        <div className="min-w-0 flex-1 basis-full sm:basis-auto">
+                            <p className="truncate text-sm font-semibold text-slate-900">{row.user?.name || row.user?.email || "Deleted user"}</p>
+                            <p className="truncate text-xs text-slate-500">{row.tranId}</p>
+                        </div>
+                        <div className="min-w-0 text-sm text-slate-700 sm:w-40">
+                            {row.planName}
+                            <p className="text-xs text-slate-500">{methodLabel(row)} · {dateLabel(row.paidAt ?? row.createdAt)}</p>
+                        </div>
+                        <span className="ml-auto text-sm font-semibold text-slate-900 tabular-nums sm:ml-0 sm:w-16 sm:text-right">{taka(row.amount)}</span>
+                        <div className="sm:w-28 sm:text-right">
+                            <Pill value={row.status} label={row.status === "expired" ? "timed out" : row.status} />
+                            {row.failureReason && row.status !== "paid" ? <p className="mt-0.5 text-xs text-slate-500">{row.failureReason}</p> : null}
+                        </div>
+                    </li>)}
+                </ul>
             )}
             {rows ? <Pager page={rows.page} total={rows.total} onPage={setPage} /> : null}
         </section>

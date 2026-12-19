@@ -6,7 +6,7 @@ import SubscriptionEvent from "../models/subscriptionEvent.model";
 import User from "../models/user.model";
 import { currentMonth, describeAccess, findPlan } from "../services/premium";
 import {
-    cancelSubscription, extendSubscription, FEATURES, parseFeatures, REMINDER_DAYS, subscriptionStatus,
+    cancelSubscription, expireStaleCheckouts, extendSubscription, FEATURES, parseFeatures, REMINDER_DAYS, subscriptionStatus,
 } from "../services/subscriptions";
 import customError from "../utils/customError";
 
@@ -18,7 +18,8 @@ const pageSize = 20;
 const DAY = 24 * 60 * 60 * 1000;
 
 const page = (value: unknown) => Math.min(100000, Math.max(1, Number.parseInt(String(value), 10) || 1));
-const planName = (product: string) => findPlan(product === "interview-pack" ? "interview-pro" : product)?.name ?? product;
+// "interview-pack" orders are from the earlier pay-per-interview packs (before 30-day plans).
+const planName = (product: string) => (product === "interview-pack" ? "Interview pack (old)" : findPlan(product)?.name ?? product);
 const adminId = (req: Request) => (req.user as IUserDocument | undefined)?._id;
 
 function pattern(value: unknown) {
@@ -44,6 +45,7 @@ const everSubscribed = { $or: FEATURES.map((feature) => ({ [`premium.${feature}U
 /** GET /admin/subscriptions/summary - numbers for the top of the page. */
 router.get("/summary", async (_req, res) => {
     const now = new Date();
+    await expireStaleCheckouts(now);
     const week = new Date(now.getTime() + 7 * DAY);
     const base = { role: "candidate", isDeleted: { $ne: true } };
     const [active, interviews, learning, expiring, expired, revenue, pending] = await Promise.all([
@@ -122,6 +124,7 @@ router.get("/", async (req, res) => {
 
 /** GET /admin/subscriptions/payments?status= - every checkout, newest first. */
 router.get("/payments", async (req, res) => {
+    await expireStaleCheckouts();
     const filter: FilterQuery<Record<string, unknown>> = {};
     const status = String(req.query.status ?? "all");
     if (["paid", "pending", "failed", "cancelled", "expired"].includes(status)) filter.status = status;
