@@ -101,7 +101,7 @@ const Page = () => {
 
                             {payment.status === "pending" ? (
                                 <div className="flex flex-col gap-3 sm:flex-row">
-                                    <Button className="flex-1" size="lg" disabled={busy !== null} onClick={() => finish("pay")}>
+                                    <Button className="sm:flex-1" size="lg" disabled={busy !== null} onClick={() => finish("pay")}>
                                         {busy === "pay" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                                         Pay ৳{payment.amount} (test)
                                     </Button>
