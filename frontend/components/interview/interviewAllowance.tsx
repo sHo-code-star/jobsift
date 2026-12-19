@@ -13,12 +13,14 @@ export interface InterviewQuota {
     freeLeft: number;
     credits: number;
     pack: { credits: number; price: number; currency: string };
+    paymentMode?: "sslcommerz" | "test" | "off";
 }
 
 export const interviewsLeft = (quota: InterviewQuota | null) => (quota ? quota.freeLeft + quota.credits : 0);
 
-// Free interviews left this month, paid credits, and a button to buy a pack
-// through SSLCommerz (bKash, Nagad, Rocket or card).
+// Free interviews left this month, paid credits, and a button to buy a pack:
+// through SSLCommerz (bKash, Nagad, Rocket or card) once it is set up, or a
+// test checkout where no money moves until then.
 const InterviewAllowance = ({ refreshKey = 0, onChange }: { refreshKey?: number; onChange?: (quota: InterviewQuota | null) => void }) => {
     const [quota, setQuota] = useState<InterviewQuota | null>(null);
     const [buying, setBuying] = useState(false);
@@ -59,6 +61,7 @@ const InterviewAllowance = ({ refreshKey = 0, onChange }: { refreshKey?: number;
     };
 
     if (!quota) return null;
+    const testMode = quota.paymentMode === "test";
     const { pack } = quota;
 
     return (
@@ -73,12 +76,15 @@ const InterviewAllowance = ({ refreshKey = 0, onChange }: { refreshKey?: number;
                         {quota.credits > 0 ? ` · ${quota.credits} paid interview${quota.credits === 1 ? "" : "s"}` : ""}
                     </p>
                     <p className="mt-1 text-xs leading-5 text-slate-600">
-                        Need more practice? Get {pack.credits} AI mock interviews for ৳{pack.price}. Pay with bKash, Nagad, Rocket or card.
+                        Need more practice? Get {pack.credits} AI mock interviews for ৳{pack.price}.
+                        {quota.paymentMode === "test"
+                            ? " Payments are in test mode: no real money is charged."
+                            : " Pay with bKash, Nagad, Rocket or card."}
                     </p>
                 </div>
             </div>
             <div className="flex flex-col items-start gap-1.5 sm:items-end">
-                <Button onClick={buy} disabled={buying} className="shrink-0">
+                <Button onClick={buy} disabled={buying || quota.paymentMode === "off"} className="shrink-0">
                     {buying ? (
                         <>
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Opening payment…
@@ -88,7 +94,7 @@ const InterviewAllowance = ({ refreshKey = 0, onChange }: { refreshKey?: number;
                     )}
                 </Button>
                 <span className="flex items-center gap-1 text-[11px] text-slate-500">
-                    <ShieldCheck className="h-3.5 w-3.5" /> Secure payment by SSLCommerz
+                    <ShieldCheck className="h-3.5 w-3.5" /> {testMode ? "Test mode · no real payment" : "Secure payment by SSLCommerz"}
                 </span>
             </div>
         </section>

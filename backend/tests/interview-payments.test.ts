@@ -32,6 +32,7 @@ afterEach(() => {
     delete process.env.SSLCZ_STORE_ID;
     delete process.env.SSLCZ_STORE_PASSWORD;
     delete process.env.BACKEND_PUBLIC_URL;
+    delete process.env.PAYMENT_MODE;
 });
 
 async function candidateWithJob() {
@@ -111,8 +112,9 @@ describe("buying an interview pack", () => {
         expect(String(payment?.user)).toBe(String(candidate._id));
     });
 
-    it("explains when online payment is not set up", async () => {
+    it("explains when payments are switched off", async () => {
         delete process.env.SSLCZ_STORE_ID;
+        process.env.PAYMENT_MODE = "off";
         const { agent } = await candidateWithJob();
         expect((await agent.post("/payment/interview-pack").send({})).status).toBe(503);
     });
@@ -167,5 +169,62 @@ describe("buying an interview pack", () => {
 
         expect(back.headers.location).toBe("http://localhost:3000/mock-interview?payment=cancelled");
         expect((await Payment.findOne({ tranId }).lean())?.status).toBe("cancelled");
+    });
+});
+
+describe("test mode (no payment gateway set up)", () => {
+    // Test mode is used whenever the SSLCommerz store details are missing.
+    async function startedTestPurchase() {
+        delete process.env.SSLCZ_STORE_ID;
+        delete process.env.SSLCZ_STORE_PASSWORD;
+        const setup = await candidateWithJob();
+        const res = await setup.agent.post("/payment/interview-pack").send({});
+        expect(res.status).toBe(201);
+        return { ...setup, res, tranId: res.body.data.tranId as string };
+    }
+
+    it("opens JobSift's own test checkout instead of a gateway", async () => {
+        const { res, tranId } = await startedTestPurchase();
+
+        expect(res.body.data.mode).toBe("test");
+        expect(res.body.data.url).toBe(`http://localhost:3000/mock-interview/checkout?tran=${tranId}`);
+        expect((await Payment.findOne({ tranId }).lean())).toMatchObject({ provider: "test", status: "pending", amount: 149 });
+    });
+
+    it("adds 5 interviews once the test payment is confirmed, and only once", async () => {
+        const { candidate, agent, tranId } = await startedTestPurchase();
+
+        expect((await agent.get(`/payment/test/${tranId}`)).body.data).toMatchObject({ credits: 5, amount: 149, status: "pending" });
+        expect((await agent.post(`/payment/test/${tranId}/pay`).send({})).status).toBe(200);
+        expect((await agent.post(`/payment/test/${tranId}/pay`).send({})).status).toBe(200);
+
+        expect((await User.findById(candidate._id).lean())?.interviewCredits).toBe(5);
+        expect((await agent.get("/interview/quota")).body.data).toMatchObject({ credits: 5, paymentMode: "test" });
+    });
+
+    it("does not let another candidate pay for, or see, someone's checkout", async () => {
+        const { candidate, tranId } = await startedTestPurchase();
+        const other = await createAccount("candidate");
+        const otherAgent = await signIn(other.email);
+
+        expect((await otherAgent.get(`/payment/test/${tranId}`)).status).toBe(404);
+        expect((await otherAgent.post(`/payment/test/${tranId}/pay`).send({})).status).toBe(404);
+        expect((await User.findById(candidate._id).lean())?.interviewCredits ?? 0).toBe(0);
+    });
+
+    it("stops test payments once a real gateway is set up", async () => {
+        const { agent, tranId } = await startedTestPurchase();
+        process.env.SSLCZ_STORE_ID = "test-store";
+        process.env.SSLCZ_STORE_PASSWORD = "test-store-password";
+
+        expect((await agent.post(`/payment/test/${tranId}/pay`).send({})).status).toBe(403);
+    });
+
+    it("records a cancelled test checkout", async () => {
+        const { agent, tranId } = await startedTestPurchase();
+
+        expect((await agent.post(`/payment/test/${tranId}/cancel`).send({})).status).toBe(200);
+        expect((await Payment.findOne({ tranId }).lean())?.status).toBe("cancelled");
+        expect((await agent.post(`/payment/test/${tranId}/pay`).send({})).status).toBe(409);
     });
 });

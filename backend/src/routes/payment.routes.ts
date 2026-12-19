@@ -1,7 +1,10 @@
 import express, { Router } from "express";
 import {
     buyInterviewPack,
+    cancelTestPayment,
+    getTestPayment,
     listMyPayments,
+    payTestPayment,
     sslcommerzIpn,
     sslcommerzNotPaid,
     sslcommerzSuccess,
@@ -14,6 +17,10 @@ export const paymentRouter = Router();
 paymentRouter.use(setAuthorization, authecticationMiddleware);
 paymentRouter.post("/interview-pack", buyInterviewPack);
 paymentRouter.get("/my", listMyPayments);
+// Test mode checkout (used while no payment gateway is set up).
+paymentRouter.get("/test/:tranId", getTestPayment);
+paymentRouter.post("/test/:tranId/pay", payTestPayment);
+paymentRouter.post("/test/:tranId/cancel", cancelTestPayment);
 
 // SSLCommerz sends the customer (and its IPN) back here with a form POST from
 // its own domain, so these routes are mounted before the CORS check. They trust

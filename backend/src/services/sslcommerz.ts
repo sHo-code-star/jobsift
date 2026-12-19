@@ -13,6 +13,17 @@ export const sslcommerzConfigured = () =>
 // The public address of this API, which SSLCommerz sends the customer back to.
 export const apiPublicUrl = () => (process.env.BACKEND_PUBLIC_URL ?? "").trim().replace(/\/+$/, "");
 
+/**
+ * How interview packs are paid for:
+ * - "sslcommerz" when the store details are set (real or sandbox payments);
+ * - "test" otherwise, a test checkout inside JobSift where no money moves;
+ * - "off" when PAYMENT_MODE=off, so nothing can be bought.
+ */
+export const paymentMode = (): "sslcommerz" | "test" | "off" => {
+    if (sslcommerzConfigured() && apiPublicUrl()) return "sslcommerz";
+    return process.env.PAYMENT_MODE === "off" ? "off" : "test";
+};
+
 export interface CheckoutRequest {
     tranId: string;
     amount: number;

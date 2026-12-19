@@ -3,7 +3,7 @@ import { NextFunction, Request, Response } from "express";
 import Payment from "../models/payment.model";
 import User from "../models/user.model";
 import { getInterviewQuota, INTERVIEW_PACK } from "../services/interviewQuota";
-import { apiPublicUrl, sslcommerzConfigured, startCheckout, validatePayment } from "../services/sslcommerz";
+import { paymentMode, startCheckout, validatePayment } from "../services/sslcommerz";
 import customError from "../utils/customError";
 
 type SignedInUser = { _id?: unknown; role?: string; name?: string; email?: string; phone?: string };
@@ -31,8 +31,9 @@ export const buyInterviewPack = async (req: Request, res: Response, next: NextFu
     try {
         const user = signedInUser(req);
         if (user.role !== "candidate") return next(customError(403, "Only candidates can buy mock interviews."));
-        if (!sslcommerzConfigured() || !apiPublicUrl()) {
-            return next(customError(503, "Online payment is not set up yet. Please try again later."));
+        const mode = paymentMode();
+        if (mode === "off") {
+            return next(customError(503, "Online payment is not available right now. Please try again later."));
         }
 
         const tranId = `JS-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
@@ -40,10 +41,17 @@ export const buyInterviewPack = async (req: Request, res: Response, next: NextFu
             user: user._id,
             tranId,
             product: INTERVIEW_PACK.product,
+            provider: mode,
             credits: INTERVIEW_PACK.credits,
             amount: INTERVIEW_PACK.price,
             currency: INTERVIEW_PACK.currency,
         });
+
+        // Test mode: JobSift's own test checkout page, where no money moves.
+        if (mode === "test") {
+            const url = `${frontendUrl()}/mock-interview/checkout?tran=${encodeURIComponent(tranId)}`;
+            return res.status(201).json({ success: true, message: "Test payment started", data: { url, tranId, mode } });
+        }
 
         try {
             const url = await startCheckout({
@@ -53,7 +61,7 @@ export const buyInterviewPack = async (req: Request, res: Response, next: NextFu
                 productName: `${INTERVIEW_PACK.credits} AI mock interviews`,
                 customer: { name: user.name ?? "", email: user.email ?? "", phone: user.phone },
             });
-            res.status(201).json({ success: true, message: "Payment started", data: { url, tranId } });
+            res.status(201).json({ success: true, message: "Payment started", data: { url, tranId, mode } });
         } catch (error) {
             payment.status = "failed";
             payment.failureReason = error instanceof Error ? error.message.slice(0, 300) : "Gateway error";
@@ -69,7 +77,7 @@ export const buyInterviewPack = async (req: Request, res: Response, next: NextFu
 export const listMyPayments = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const payments = await Payment.find({ user: signedInUser(req)._id })
-            .select("tranId product credits amount currency status cardType paidAt createdAt")
+            .select("tranId product provider credits amount currency status cardType paidAt createdAt")
             .sort({ createdAt: -1 })
             .limit(50);
         res.status(200).json({ success: true, message: "Payments", data: payments });
@@ -165,5 +173,73 @@ export const sslcommerzIpn = async (req: Request, res: Response) => {
     } catch (error) {
         console.error("[payment] IPN failed", error);
         res.status(500).json({ success: false });
+    }
+};
+
+// --- Test mode: a checkout inside JobSift for when no gateway is set up. ---
+
+// The signed-in candidate's own test payment, or an error to pass on.
+async function ownTestPayment(req: Request) {
+    const tranId = String(req.params.tranId ?? "").slice(0, 80);
+    const payment = await Payment.findOne({ tranId, provider: "test" });
+    if (!payment || String(payment.user) !== String(signedInUser(req)._id)) {
+        return { error: customError(404, "Payment not found.") };
+    }
+    return { payment };
+}
+
+/** GET /payment/test/:tranId - what the test checkout page shows. */
+export const getTestPayment = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { payment, error } = await ownTestPayment(req);
+        if (error) return next(error);
+        res.status(200).json({
+            success: true,
+            message: "Test payment",
+            data: {
+                tranId: payment.tranId,
+                credits: payment.credits,
+                amount: payment.amount,
+                currency: payment.currency,
+                status: payment.status,
+            },
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+/** POST /payment/test/:tranId/pay - confirm a test payment (no money moves). */
+export const payTestPayment = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        // Test payments only work while no real gateway is set up.
+        if (paymentMode() !== "test") return next(customError(403, "Test payments are turned off."));
+        const { payment, error } = await ownTestPayment(req);
+        if (error) return next(error);
+
+        const claimed = await Payment.findOneAndUpdate(
+            { _id: payment._id, status: "pending" },
+            { $set: { status: "paid", cardType: "TEST", paidAt: new Date() } }
+        );
+        if (claimed) {
+            await User.updateOne({ _id: payment.user }, { $inc: { interviewCredits: payment.credits } });
+        } else if (payment.status !== "paid") {
+            return next(customError(409, "This payment can no longer be completed."));
+        }
+        res.status(200).json({ success: true, message: "Test payment completed", data: { result: "success" } });
+    } catch (err) {
+        next(err);
+    }
+};
+
+/** POST /payment/test/:tranId/cancel - leave the test checkout without paying. */
+export const cancelTestPayment = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const { payment, error } = await ownTestPayment(req);
+        if (error) return next(error);
+        await Payment.updateOne({ _id: payment._id, status: "pending" }, { $set: { status: "cancelled" } });
+        res.status(200).json({ success: true, message: "Payment cancelled", data: { result: "cancelled" } });
+    } catch (err) {
+        next(err);
     }
 };

@@ -52,7 +52,9 @@ GEMINI_FALLBACK_MODELS=   # optional, comma-separated
 OPENAI_API_KEY=           # optional, only for the unused alternative provider
 OPENAI_MODEL=             # optional
 
-# Payments (SSLCommerz, for mock interview packs)
+# Payments (mock interview packs). Without SSLCommerz details, packs are sold in
+# test mode: a JobSift test checkout where no money moves. PAYMENT_MODE=off disables buying.
+PAYMENT_MODE=             # optional: off
 SSLCZ_STORE_ID=           # from the SSLCommerz sandbox (or live) store
 SSLCZ_STORE_PASSWORD=
 SSLCZ_IS_LIVE=false       # true only with a live merchant store

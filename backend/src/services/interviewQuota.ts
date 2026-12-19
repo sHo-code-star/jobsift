@@ -1,4 +1,5 @@
 import User from "../models/user.model";
+import { paymentMode } from "./sslcommerz";
 
 // Every candidate gets a few free mock interviews each month; after that an
 // interview uses one paid credit.
@@ -29,6 +30,7 @@ export async function getInterviewQuota(userId: string) {
         freeLeft: FREE_INTERVIEWS_PER_MONTH - freeUsed,
         credits: user?.interviewCredits ?? 0,
         pack: { credits: INTERVIEW_PACK.credits, price: INTERVIEW_PACK.price, currency: INTERVIEW_PACK.currency },
+        paymentMode: paymentMode(),
     };
 }
 
